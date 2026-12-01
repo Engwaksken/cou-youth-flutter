@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/api/api_client.dart';
 import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/external_links.dart';
 import '../services/auth_service.dart';
 import '../widgets/brand_header.dart';
 
@@ -470,6 +471,21 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                             : strings.text('create_account'),
                                       ),
                                     ),
+                                  ),
+                                  const SizedBox(height: 10),
+                                  Wrap(
+                                    alignment: WrapAlignment.center,
+                                    crossAxisAlignment: WrapCrossAlignment.center,
+                                    children: [
+                                      const Text(
+                                        'By creating an account you agree to our',
+                                        style: TextStyle(color: AppColors.textSecondary),
+                                      ),
+                                      TextButton(
+                                        onPressed: () => openPrivacyPolicy(context),
+                                        child: const Text('Privacy Policy'),
+                                      ),
+                                    ],
                                   ),
                                 ],
                               ),
