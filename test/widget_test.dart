@@ -11,15 +11,32 @@ void main() {
     expect(find.text('COU Youth'), findsOneWidget);
     expect(find.text('Quick Access'), findsOneWidget);
     expect(find.text('Explore the platform.'), findsOneWidget);
-    expect(find.text('Discipleship'), findsOneWidget);
-    expect(find.text('Life Groups'), findsOneWidget);
-    expect(find.text('Events'), findsOneWidget);
-    expect(find.text('Prayer'), findsOneWidget);
-    expect(find.text('Opportunities'), findsOneWidget);
-    expect(find.text('Missions'), findsOneWidget);
-    expect(find.text('Talent Hub'), findsOneWidget);
-    expect(find.text('Youth Business'), findsOneWidget);
-    expect(find.text('Media'), findsOneWidget);
-    expect(find.text('Church Locator'), findsOneWidget);
+    // The first six shortcuts are visible; the rest sit behind "See More".
+    for (final label in [
+      'Annual Theme',
+      'Events',
+      'Church Locator',
+      'Life Groups',
+      'Prayer',
+      'Donate',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('Opportunities'), findsNothing);
+
+    final seeMore = find.textContaining('See More');
+    await tester.ensureVisible(seeMore);
+    await tester.tap(seeMore);
+    await tester.pumpAndSettle();
+
+    for (final label in [
+      'Media',
+      'Opportunities',
+      'Missions',
+      'Talent Hub',
+      'Youth Business',
+    ]) {
+      expect(find.text(label), findsOneWidget);
+    }
   });
 }

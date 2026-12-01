@@ -24,10 +24,18 @@
 	<string>????</string>
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID or device biometrics to securely sign in to the COU Youth Platform.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>Allow camera access so you can take a new profile photo.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Microphone access is only used if you record a video to share in the app.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Allow photo library access so you can choose a profile photo.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
@@ -49,6 +57,10 @@
 			</array>
 		</dict>
 	</dict>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>remote-notification</string>
+	</array>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
 	<key>UILaunchStoryboardName</key>

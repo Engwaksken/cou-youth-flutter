@@ -18,5 +18,15 @@ class AppConfig {
 
   static const Duration apiTimeout = Duration(seconds: 30);
 
+  /// Public website origin, derived from the API URL (".../api/v1" removed).
+  static String get siteUrl {
+    final uri = Uri.parse(apiBaseUrl);
+    return '${uri.scheme}://${uri.authority}';
+  }
+
+  static String get privacyPolicyUrl => '$siteUrl/privacy';
+
+  static String get accountDeletionUrl => '$siteUrl/account/delete';
+
   static bool get isProduction => environment == 'production';
 }

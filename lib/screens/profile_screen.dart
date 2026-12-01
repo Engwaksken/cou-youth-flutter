@@ -5,6 +5,7 @@ import '../core/api/api_config.dart';
 import '../core/localization/app_locale_controller.dart';
 import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/external_links.dart';
 import '../services/branding_service.dart';
 import '../widgets/youth_app_icon.dart';
 import '../widgets/youth_screen_scaffold.dart';
@@ -246,10 +247,40 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
+            const SizedBox(height: 8),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => openPrivacyPolicy(context),
+                icon: const Icon(Icons.privacy_tip_outlined, size: 18),
+                label: const Text('Privacy Policy'),
+              ),
+            ),
+            if (_signedIn)
+              Center(
+                child: TextButton.icon(
+                  onPressed: _exiting ? null : _confirmDeleteAccount,
+                  style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
+                  icon: const Icon(Icons.delete_forever_outlined, size: 18),
+                  label: const Text('Delete account'),
+                ),
+              ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _confirmDeleteAccount() async {
+    final deleted = await showDialog<bool>(
+      context: context,
+      builder: (_) => const _DeleteAccountDialog(),
+    );
+    if (deleted != true || !mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Your account has been deleted.')),
+    );
+    await _exitSession();
   }
 
   Widget _buildProfileCard(BuildContext context) {
@@ -421,5 +452,104 @@ class _ProfileScreenState extends State<ProfileScreen> {
         .toList();
     if (parts.isEmpty) return 'Y';
     return parts.map((part) => part[0].toUpperCase()).join();
+  }
+}
+
+/// Asks for the password and deletes the account. Pops `true` on success.
+class _DeleteAccountDialog extends StatefulWidget {
+  const _DeleteAccountDialog();
+
+  @override
+  State<_DeleteAccountDialog> createState() => _DeleteAccountDialogState();
+}
+
+class _DeleteAccountDialogState extends State<_DeleteAccountDialog> {
+  final _password = TextEditingController();
+  bool _busy = false;
+  bool _obscure = true;
+  String? _error;
+
+  @override
+  void dispose() {
+    _password.dispose();
+    super.dispose();
+  }
+
+  Future<void> _delete() async {
+    if (_password.text.isEmpty) {
+      setState(() => _error = 'Enter your password to continue.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ApiConfig.client.delete('/me', {'password': _password.text});
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'Your account could not be deleted. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      icon: Icon(Icons.warning_amber_rounded, color: Colors.red.shade700),
+      title: const Text('Delete your account?'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'This permanently deletes your profile, photo, registrations, '
+              'course progress and certificates. It cannot be undone.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _password,
+              obscureText: _obscure,
+              enabled: !_busy,
+              autofillHints: const [AutofillHints.password],
+              onSubmitted: (_) => _delete(),
+              decoration: InputDecoration(
+                labelText: 'Confirm your password',
+                errorText: _error,
+                errorMaxLines: 3,
+                suffixIcon: IconButton(
+                  tooltip: _obscure ? 'Show password' : 'Hide password',
+                  onPressed: () => setState(() => _obscure = !_obscure),
+                  icon: Icon(_obscure ? Icons.visibility_outlined : Icons.visibility_off_outlined),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _busy ? null : () => Navigator.of(context).pop(false),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _busy ? null : _delete,
+          style: FilledButton.styleFrom(backgroundColor: Colors.red.shade700),
+          child: _busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
+                )
+              : const Text('Delete account'),
+        ),
+      ],
+    );
   }
 }
