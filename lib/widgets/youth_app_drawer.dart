@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../core/api/api_config.dart';
 import '../core/theme/app_colors.dart';
+import '../screens/leader_tools_screen.dart';
+import '../screens/my_progress_screen.dart';
+import '../services/account_service.dart';
 import '../screens/accessibility_screen.dart';
 import '../screens/annual_theme_screen.dart';
 import '../screens/chatbot_screen.dart';
@@ -39,7 +42,9 @@ class YouthAppDrawer extends StatelessWidget {
     final token = ApiConfig.client.authToken;
     if (token == null || token.trim().isEmpty) return null;
     try {
-      return await ApiConfig.client.get('/me');
+      final response = await ApiConfig.client.get('/me');
+      AccountService.updateFrom(response);
+      return response;
     } catch (_) {
       return null;
     }
@@ -140,6 +145,12 @@ class YouthAppDrawer extends StatelessWidget {
                   const _SectionLabel('Account'),
                   _DrawerItem(icon: Icons.notifications_none_rounded, label: 'Notifications', onTap: () => _open(context, const NotificationsScreen())),
                   _DrawerItem(icon: Icons.person_outline, label: 'Profile', selected: currentIndex == 4, onTap: () => _selectMain(context, 4)),
+                  if ((ApiConfig.client.authToken ?? '').trim().isNotEmpty)
+                    _DrawerItem(icon: Icons.insights_outlined, label: 'My Progress', onTap: () => _open(context, const MyProgressScreen())),
+                  if (AccountService.current.value?.hasLeaderTools ?? false) ...[
+                    const _SectionLabel('Leaders'),
+                    _DrawerItem(icon: Icons.admin_panel_settings_outlined, label: 'Leader tools', onTap: () => _open(context, const LeaderToolsScreen())),
+                  ],
                   _DrawerItem(icon: Icons.accessibility_new_outlined, label: 'Accessibility', onTap: () => _open(context, const AccessibilityScreen())),
                   const SizedBox(height: 12),
                 ],

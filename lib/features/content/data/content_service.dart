@@ -12,8 +12,9 @@ class ContentService {
     final p = <String>['page=$page'];
     if (type != null) p.add('type=$type');
     if (ageCategory != null) p.add('age_category=$ageCategory');
-    if (query != null && query.trim().isNotEmpty)
+    if (query != null && query.trim().isNotEmpty) {
       p.add('q=${Uri.encodeQueryComponent(query)}');
+    }
     return api.get('/api/v1/content?${p.join('&')}');
   }
 }

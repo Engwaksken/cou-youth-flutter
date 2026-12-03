@@ -8,6 +8,7 @@ import '../core/api/api_config.dart';
 import '../core/auth/session_store.dart';
 import '../core/theme/app_colors.dart';
 import '../screens/login_screen.dart';
+import '../services/account_service.dart';
 import '../services/auth_service.dart';
 import '../services/biometric_auth_service.dart';
 import '../services/push_notification_service.dart';
@@ -88,6 +89,7 @@ class _AuthGateState extends State<AuthGate> {
       ApiConfig.client.clearAuthToken();
       await _authService.sessionStore.clear();
     }
+    AccountService.clear();
 
     if (!mounted) return;
 
@@ -106,6 +108,8 @@ class _AuthGateState extends State<AuthGate> {
     });
 
     unawaited(_pushNotifications.start());
+    // Recovery and fingerprint sign-in don't return the account kind; fetch it.
+    unawaited(_authService.me().then<void>((_) {}, onError: (_) {}));
   }
 
   @override

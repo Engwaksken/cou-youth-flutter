@@ -36,7 +36,7 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
   Future<List<Map<String, dynamic>>> _load() {
     final terms = <String>[
       _search.text.trim(),
-      if (_category != null) _category!,
+      ?_category,
     ].where((term) => term.isNotEmpty).join(' ');
     return _service.list(type: 'opportunity', query: terms.isEmpty ? null : terms, perPage: 50);
   }

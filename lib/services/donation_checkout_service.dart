@@ -58,7 +58,7 @@ class DonationCheckoutService {
     bool anonymous = false,
   }) {
     return api.post('/donations', {
-      if (campaignId != null) 'campaign_id': campaignId,
+      'campaign_id': ?campaignId,
       'payment_gateway_id': gatewayId,
       'amount': amount,
       'currency': currency,

@@ -212,7 +212,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
                             ? null
                             : () async {
                                 await _submit();
-                                if (mounted && !_submitting) {
+                                if (context.mounted && !_submitting) {
                                   Navigator.of(context).pop();
                                 }
                               },

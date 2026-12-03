@@ -88,16 +88,21 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
       final campaigns = results[1];
 
       int? selectedGateway = _gatewayId;
-      final selectedStillExists = selectedGateway != null &&
+      final selectedStillExists =
+          selectedGateway != null &&
           gateways.any((gateway) => _asInt(gateway['id']) == selectedGateway);
 
       if (!selectedStillExists) {
-        selectedGateway = gateways.isEmpty ? null : _asInt(gateways.first['id']);
+        selectedGateway = gateways.isEmpty
+            ? null
+            : _asInt(gateways.first['id']);
       }
 
       int? selectedCampaign = _campaignId;
       if (selectedCampaign != null &&
-          !campaigns.any((campaign) => _asInt(campaign['id']) == selectedCampaign)) {
+          !campaigns.any(
+            (campaign) => _asInt(campaign['id']) == selectedCampaign,
+          )) {
         selectedCampaign = null;
       }
 
@@ -161,7 +166,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
       setState(() {
         _activeDonationId = donationId;
         _paymentStatus = status;
-        _paymentMessage = payment['message']?.toString() ??
+        _paymentMessage =
+            payment['message']?.toString() ??
             response['message']?.toString() ??
             _messageForStatus(status);
       });
@@ -206,7 +212,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
 
         if (!mounted || donationId != _activeDonationId) return;
 
-        final status = donation['status']?.toString().toLowerCase() ?? 'pending';
+        final status =
+            donation['status']?.toString().toLowerCase() ?? 'pending';
         final receipt = donation['receipt_number']?.toString();
 
         setState(() {
@@ -221,7 +228,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
       if (mounted) {
         setState(() {
           _error = e.message;
-          _paymentMessage = 'Payment status could not be refreshed automatically.';
+          _paymentMessage =
+              'Payment status could not be refreshed automatically.';
         });
       }
     } finally {
@@ -306,8 +314,11 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
   }
 
   bool _isSuccessful(String? status) {
-    return const {'successful', 'paid', 'completed'}
-        .contains(status?.toLowerCase());
+    return const {
+      'successful',
+      'paid',
+      'completed',
+    }.contains(status?.toLowerCase());
   }
 
   bool _isFinalStatus(String status) {
@@ -341,11 +352,14 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
   }
 
   IconData _gatewayIcon(Map<String, dynamic> gateway) {
-    final value = '${gateway['provider'] ?? ''} ${gateway['slug'] ?? ''} ${gateway['name'] ?? ''}'
-        .toLowerCase();
+    final value =
+        '${gateway['provider'] ?? ''} ${gateway['slug'] ?? ''} ${gateway['name'] ?? ''}'
+            .toLowerCase();
 
     if (value.contains('bank')) return Icons.account_balance_rounded;
-    if (value.contains('card') || value.contains('visa') || value.contains('master')) {
+    if (value.contains('card') ||
+        value.contains('visa') ||
+        value.contains('master')) {
       return Icons.credit_card_rounded;
     }
     if (value.contains('mtn') ||
@@ -387,10 +401,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
             const SizedBox(height: 7),
             const Text(
               'No payment gateway is currently enabled. Ask an administrator to enable a payment method, then refresh.',
-              style: TextStyle(
-                color: AppColors.textSecondary,
-                height: 1.4,
-              ),
+              style: TextStyle(color: AppColors.textSecondary, height: 1.4),
             ),
             const SizedBox(height: 10),
             OutlinedButton.icon(
@@ -403,93 +414,100 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
       );
     }
 
-    return Column(
-      children: _gateways.map((gateway) {
-        final id = _asInt(gateway['id']);
-        final selected = id != null && id == _gatewayId;
-        final name = gateway['name']?.toString().trim();
-        final provider = gateway['provider']?.toString().trim();
-        final currency = gateway['currency']?.toString().trim();
+    return RadioGroup<int>(
+      groupValue: _gatewayId,
+      onChanged: (value) => setState(() => _gatewayId = value),
+      child: Column(
+        children: _gateways.map((gateway) {
+          final id = _asInt(gateway['id']);
+          final selected = id != null && id == _gatewayId;
+          final name = gateway['name']?.toString().trim();
+          final provider = gateway['provider']?.toString().trim();
+          final currency = gateway['currency']?.toString().trim();
 
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 10),
-          child: Semantics(
-            button: true,
-            selected: selected,
-            label: 'Payment method ${name ?? 'Payment method'}',
-            child: InkWell(
-              onTap: id == null ? null : () => setState(() => _gatewayId = id),
-              borderRadius: BorderRadius.circular(12),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 160),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: selected ? AppColors.primaryLight : Colors.white,
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: selected ? AppColors.primary : AppColors.borderStrong,
-                    width: selected ? 1.8 : 1,
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 46,
-                      height: 46,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: selected ? Colors.white : AppColors.primaryFaint,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Icon(
-                        _gatewayIcon(gateway),
-                        color: AppColors.primary,
-                      ),
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Semantics(
+              button: true,
+              selected: selected,
+              label: 'Payment method ${name ?? 'Payment method'}',
+              child: InkWell(
+                onTap: id == null
+                    ? null
+                    : () => setState(() => _gatewayId = id),
+                borderRadius: BorderRadius.circular(12),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 160),
+                  padding: const EdgeInsets.all(14),
+                  decoration: BoxDecoration(
+                    color: selected ? AppColors.primaryLight : Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: selected
+                          ? AppColors.primary
+                          : AppColors.borderStrong,
+                      width: selected ? 1.8 : 1,
                     ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            name == null || name.isEmpty ? 'Payment method' : name,
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          if ((provider != null && provider.isNotEmpty) ||
-                              (currency != null && currency.isNotEmpty)) ...[
-                            const SizedBox(height: 2),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 46,
+                        height: 46,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          color: selected
+                              ? Colors.white
+                              : AppColors.primaryFaint,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          _gatewayIcon(gateway),
+                          color: AppColors.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                             Text(
-                              [
-                                if (provider != null && provider.isNotEmpty)
-                                  provider.replaceAll('_', ' '),
-                                if (currency != null && currency.isNotEmpty) currency,
-                              ].join(' • '),
+                              name == null || name.isEmpty
+                                  ? 'Payment method'
+                                  : name,
                               style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                fontSize: 12.5,
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w800,
                               ),
                             ),
+                            if ((provider != null && provider.isNotEmpty) ||
+                                (currency != null && currency.isNotEmpty)) ...[
+                              const SizedBox(height: 2),
+                              Text(
+                                [
+                                  if (provider != null && provider.isNotEmpty)
+                                    provider.replaceAll('_', ' '),
+                                  if (currency != null && currency.isNotEmpty)
+                                    currency,
+                                ].join(' • '),
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontSize: 12.5,
+                                ),
+                              ),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
-                    ),
-                    Radio<int>(
-                      value: id ?? -1,
-                      groupValue: _gatewayId,
-                      onChanged: id == null
-                          ? null
-                          : (value) => setState(() => _gatewayId = value),
-                    ),
-                  ],
+                      Radio<int>(value: id ?? -1, enabled: id != null),
+                    ],
+                  ),
                 ),
               ),
             ),
-          ),
-        );
-      }).toList(),
+          );
+        }).toList(),
+      ),
     );
   }
 
@@ -500,8 +518,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
     final accent = success
         ? AppColors.success
         : failed
-            ? Theme.of(context).colorScheme.error
-            : AppColors.primary;
+        ? Theme.of(context).colorScheme.error
+        : AppColors.primary;
 
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
@@ -516,8 +534,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                   success
                       ? Icons.check_circle_outline_rounded
                       : failed
-                          ? Icons.error_outline_rounded
-                          : Icons.hourglass_top_rounded,
+                      ? Icons.error_outline_rounded
+                      : Icons.hourglass_top_rounded,
                   color: accent,
                 ),
                 const SizedBox(width: 8),
@@ -526,8 +544,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                     success
                         ? 'Donation successful'
                         : failed
-                            ? 'Payment not completed'
-                            : 'Payment pending',
+                        ? 'Payment not completed'
+                        : 'Payment pending',
                     style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontWeight: FontWeight.w800,
@@ -619,14 +637,15 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                       if (_campaigns.isNotEmpty) ...[
                         Text(
                           'Campaign',
-                          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                          style: Theme.of(context).textTheme.titleMedium
+                              ?.copyWith(
                                 color: AppColors.textPrimary,
                                 fontWeight: FontWeight.w800,
                               ),
                         ),
                         const SizedBox(height: 8),
                         DropdownButtonFormField<int?>(
-                          value: _campaignId,
+                          initialValue: _campaignId,
                           decoration: const InputDecoration(
                             prefixIcon: Icon(Icons.favorite_outline_rounded),
                             hintText: 'General youth ministry support',
@@ -654,7 +673,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                       ],
                       Text(
                         'Payment method',
-                        style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        style: Theme.of(context).textTheme.titleMedium
+                            ?.copyWith(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.w800,
                             ),
@@ -702,7 +722,9 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                       SwitchListTile.adaptive(
                         contentPadding: EdgeInsets.zero,
                         title: const Text('Donate anonymously'),
-                        subtitle: const Text('Hide your name from public records.'),
+                        subtitle: const Text(
+                          'Hide your name from public records.',
+                        ),
                         value: _anonymous,
                         onChanged: _busy
                             ? null
@@ -743,7 +765,9 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                                   ),
                                 )
                               : const Icon(Icons.lock_outline_rounded),
-                          label: Text(_busy ? 'Starting payment…' : 'Proceed to pay'),
+                          label: Text(
+                            _busy ? 'Starting payment…' : 'Proceed to pay',
+                          ),
                         ),
                       ),
                     ],

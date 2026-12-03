@@ -25,19 +25,22 @@ class _DonationsScreenState extends State<DonationsScreen> {
       body: FutureBuilder<List<dynamic>>(
         future: _future,
         builder: (context, snapshot) {
-          if (snapshot.connectionState == ConnectionState.waiting)
+          if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
-          if (snapshot.hasError)
+          }
+          if (snapshot.hasError) {
             return const Center(
               child: Text(
                 'We could not load donation campaigns. Please try again.',
               ),
             );
+          }
           final items = snapshot.data ?? const [];
-          if (items.isEmpty)
+          if (items.isEmpty) {
             return const Center(
               child: Text('No donation campaigns are available right now.'),
             );
+          }
           return ListView.builder(
             padding: const EdgeInsets.all(16),
             itemCount: items.length,
