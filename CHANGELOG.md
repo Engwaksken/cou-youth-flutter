@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.2.0 (build 3), 3 December 2026
+
+Needs the platform update from 3 December 2026 (profile options and church import). Deploy the website first: older servers ignore the new profile fields.
+
+### New
+- **Edit profile has every field**: phone, date of birth, diocese, local church, interests, talents, skills and ministry interests, as on the website.
+- Local churches are listed for the chosen diocese, with the parish beside each name.
+- You can remove your profile photo.
+
+### Changed
+- Problems with what you entered show under the field concerned and next to Save.
+- Staff accounts see only their account details in Edit profile.
+- Photos uploaded in the app now show on the website and count toward profile progress.
+
 ## 1.1.0 (build 2), 3 December 2026
 
 Needs the platform from 3 December 2026 or later (progress tracking and mobile leader tools).
