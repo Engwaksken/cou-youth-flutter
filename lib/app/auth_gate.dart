@@ -50,7 +50,7 @@ class _AuthGateState extends State<AuthGate> {
         savedToken.trim().isNotEmpty) {
       final unlocked = await _biometrics.authenticate(
         reason:
-            'Use your fingerprint or biometrics to sign in to ${BrandingService.current.value.shortName}.',
+            'Use your fingerprint or biometrics to sign in to ${BrandingService.current.value.appName}.',
       );
       if (!unlocked) {
         ApiConfig.client.clearAuthToken();
@@ -163,7 +163,7 @@ class _AppSplash extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   Text(
-                    BrandingService.current.value.shortName,
+                    BrandingService.current.value.appName,
                     textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: AppColors.textPrimary,

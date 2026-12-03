@@ -38,7 +38,7 @@ class BrandHeader extends StatelessWidget {
 
         return Semantics(
           header: true,
-          label: '${brand.shortName}. ${brand.tagline}',
+          label: '${brand.appName}. ${brand.tagline}',
           child: Column(
             crossAxisAlignment: alignment == TextAlign.center
                 ? CrossAxisAlignment.center
@@ -61,7 +61,7 @@ class BrandHeader extends StatelessWidget {
                 _FallbackMark(compact: compact),
               SizedBox(height: compact ? 10 : 14),
               Text(
-                brand.shortName,
+                brand.appName,
                 textAlign: alignment,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,

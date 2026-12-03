@@ -29,6 +29,7 @@ void main() {
 
     expect(brand.name, BrandingData.fallback.name);
     expect(brand.shortName, BrandingData.fallback.shortName);
+    expect(brand.appName, 'COU Youth App');
     expect(brand.appIconUrl, isNull);
   });
 

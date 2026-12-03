@@ -12,6 +12,7 @@ class BrandingData {
   const BrandingData({
     required this.name,
     required this.shortName,
+    this.appName = defaultAppName,
     required this.tagline,
     required this.primaryColor,
     required this.secondaryColor,
@@ -23,7 +24,13 @@ class BrandingData {
 
   final String name;
   final String shortName;
+
+  /// What the app calls itself (title bar, login, start screen, task switcher).
+  /// The platform may send `app_name`; otherwise [defaultAppName].
+  final String appName;
   final String tagline;
+
+  static const defaultAppName = 'COU Youth App';
   final String primaryColor;
   final String secondaryColor;
   final String? logoUrl;
@@ -36,7 +43,7 @@ class BrandingData {
 
   static const fallback = BrandingData(
     name: 'Church of Uganda Youth Platform',
-    shortName: 'COU Youth Platform',
+    shortName: 'COU Youth App',
     tagline:
         'Connecting Young People. Growing Disciples. Transforming Nations.',
     primaryColor: '#4B2E83',
@@ -48,6 +55,7 @@ class BrandingData {
     return BrandingData(
       name: _text(data['name']) ?? fallback.name,
       shortName: _text(data['short_name']) ?? fallback.shortName,
+      appName: _text(data['app_name']) ?? defaultAppName,
       tagline: _text(data['tagline']) ?? fallback.tagline,
       primaryColor: _text(data['primary_color']) ?? fallback.primaryColor,
       secondaryColor: _text(data['secondary_color']) ?? fallback.secondaryColor,
@@ -61,6 +69,7 @@ class BrandingData {
   Map<String, dynamic> toJson() => {
     'name': name,
     'short_name': shortName,
+    'app_name': appName,
     'tagline': tagline,
     'primary_color': primaryColor,
     'secondary_color': secondaryColor,

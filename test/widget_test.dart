@@ -1,7 +1,6 @@
 import 'package:cou_youth_mobile/app/app_features.dart';
 import 'package:cou_youth_mobile/screens/home_screen.dart';
 import 'package:cou_youth_mobile/screens/profile_screen.dart';
-import 'package:cou_youth_mobile/services/branding_service.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -11,8 +10,8 @@ void main() {
   ) async {
     await tester.pumpWidget(const MaterialApp(home: HomeScreen()));
 
-    // Title follows the short name from Admin > Settings (built-in until loaded).
-    expect(find.text(BrandingData.fallback.shortName), findsOneWidget);
+    // The app's own name, not the website's short name.
+    expect(find.text('COU Youth App'), findsOneWidget);
     expect(find.text('Quick access'), findsOneWidget);
     expect(find.text('Safety Centre'), findsOneWidget);
 
