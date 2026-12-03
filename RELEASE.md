@@ -1,6 +1,6 @@
 # Store Release Guide
 
-App identity (both platforms): **`org.churchofuganda.youth`** · display name **COU Youth Platform**.
+App identity (both platforms): **`org.churchofuganda.youth`** · display name **COU Youth App**.
 Version comes from `pubspec.yaml` → `version: <name>+<build>`. Bump the build number (`+N`) for every upload to either store.
 
 ---
@@ -9,7 +9,7 @@ Version comes from `pubspec.yaml` → `version: <name>+<build>`. Bump the build 
 
 Remaining steps outside the codebase:
 
-- [ ] **Deploy the backend first.** Account deletion and the privacy policy live in `cou-youth-platform-base`; the mobile build calls `DELETE /api/v1/me` and links to the web pages below.
+- [x] **Deploy the backend first.** Done: both pages below are live. Account deletion and the privacy policy live in `cou-youth-platform-base`; the mobile build calls `DELETE /api/v1/me` and links to the web pages below.
   - Privacy policy URL (both store listings): `https://couyp.kemmytech.com/privacy`, reviewed by the ministry before publishing
   - Account deletion URL (Play Console → Data safety): `https://couyp.kemmytech.com/account/delete`
   - In the app: Profile → **Delete account** (password confirmation) and **Privacy Policy**; the sign-up screen also links the policy.
@@ -76,7 +76,48 @@ Output: `build/app/outputs/bundle/release/app-release.aab`. Keep `build/symbols`
 
 ---
 
-## iOS — App Store (requires a Mac with Xcode)
+## iOS without a Mac: Codemagic cloud build
+
+`codemagic.yaml` builds the iOS app on a Codemagic Mac, signs it and uploads it to
+TestFlight. The free plan's 500 Mac minutes a month cover many builds (about 15–25
+minutes each).
+
+### One-time set-up
+
+1. **Apple Developer Program** (US$99/year) at developer.apple.com, as the ministry
+   (organisation enrolment needs a D-U-N-S number) or as a person.
+2. **Register the app** in App Store Connect (appstoreconnect.apple.com) → Apps → **+** → New App:
+   - Platform iOS, name **COU Youth App**, bundle ID **`org.churchofuganda.youth`**.
+   - If the bundle ID is not in the list, add it first under Certificates, Identifiers & Profiles →
+     Identifiers, with the **Push Notifications** capability.
+3. **API key for Codemagic.** App Store Connect → Users and Access → Integrations →
+   App Store Connect API → generate a key with the **App Manager** role. Note the Issuer
+   ID and Key ID, and download the `.p8` file (it can be downloaded only once).
+4. **Codemagic.** Sign up at codemagic.io with GitHub and add the `cou-youth-flutter` repository.
+   - Team settings → Team integrations → **Developer Portal** → add the key from step 3 and
+     name it exactly **`codemagic`** (the name `codemagic.yaml` uses).
+5. **Firebase for iOS (push notifications).** In the Firebase project, add an iOS app with
+   bundle ID `org.churchofuganda.youth`, download `GoogleService-Info.plist`, and upload an
+   APNs Auth Key (.p8, from Apple: Certificates, Identifiers & Profiles → Keys) under
+   Project settings → Cloud Messaging. Then in Codemagic → the app → Environment variables,
+   add a variable **`GOOGLE_SERVICE_INFO_PLIST`** in a group named **`firebase`**, marked
+   secure, whose value is the base64 of the plist:
+   - Windows PowerShell: `[Convert]::ToBase64String([IO.File]::ReadAllBytes("GoogleService-Info.plist"))`
+   - Without it the app still builds and runs; only iOS push notifications are off.
+
+### Each release
+
+1. Bump `version:` in `pubspec.yaml` when the version name changes (e.g. `1.0.1+2`).
+   The iOS build number is set automatically from Codemagic's build counter.
+2. Codemagic → the app → **Start new build** → workflow **iOS → TestFlight**, branch `main`.
+3. When it finishes, the build appears in App Store Connect → TestFlight after Apple's
+   processing (often 10–30 minutes). Install it with the TestFlight app on an iPhone.
+4. App Store Connect → the app → the version → choose that build, fill in the listing
+   (see section 4 below), and **Submit for Review**.
+
+---
+
+## iOS — App Store (with a Mac and Xcode)
 
 ### 1. Apple Developer setup
 
