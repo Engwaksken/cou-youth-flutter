@@ -20,59 +20,49 @@ class YouthAppIcon extends StatelessWidget {
   Widget build(BuildContext context) {
     final textScale = MediaQuery.textScalerOf(context).scale(1);
     final compact = textScale > 1.30;
-    final iconExtent = compact ? 44.0 : 50.0;
-    final iconSize = compact ? 22.0 : 25.0;
+    final iconExtent = compact ? 40.0 : 44.0;
+    final iconSize = compact ? 21.0 : 23.0;
 
+    // A compact, flat tile: the icon chip carries the colour, the label sits
+    // under it, and there is no card or shadow around each tile.
     return Semantics(
       button: true,
       label: semanticLabel ?? label,
-      child: Material(
-        color: Colors.white,
-        elevation: 2,
-        shadowColor: AppColors.primary.withValues(alpha: .10),
-        borderRadius: BorderRadius.circular(19),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(19),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 11),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(19),
-              border: Border.all(color: AppColors.borderStrong),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                AnimatedContainer(
-                  duration: MediaQuery.disableAnimationsOf(context)
-                      ? Duration.zero
-                      : const Duration(milliseconds: 180),
-                  width: iconExtent,
-                  height: iconExtent,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    color: AppColors.primaryLight,
-                  ),
-                  child: Icon(icon, size: iconSize, color: AppColors.primary),
+      excludeSemantics: true,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 6),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.start,
+            children: [
+              Container(
+                width: iconExtent,
+                height: iconExtent,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  color: AppColors.primaryLight,
                 ),
-                const SizedBox(height: 8),
-                Flexible(
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontSize: compact ? 10.5 : 11.5,
-                          fontWeight: FontWeight.w700,
-                          height: 1.18,
-                        ),
-                  ),
+                child: Icon(icon, size: iconSize, color: AppColors.primary),
+              ),
+              const SizedBox(height: 6),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
+                        color: AppColors.textPrimary,
+                        fontSize: compact ? 10.5 : 11.5,
+                        fontWeight: FontWeight.w600,
+                        height: 1.18,
+                      ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -90,13 +80,13 @@ int youthShortcutColumnCount(BuildContext context) {
 
 double youthShortcutTileHeight(BuildContext context) {
   final textScale = MediaQuery.textScalerOf(context).scale(1);
-  return (114 + ((textScale - 1).clamp(0, 2) * 50)).clamp(114, 198).toDouble();
+  return (88 + ((textScale - 1).clamp(0, 2) * 44)).clamp(88, 170).toDouble();
 }
 
 SliverGridDelegateWithFixedCrossAxisCount youthShortcutGridDelegate(
   BuildContext context, {
-  double mainAxisSpacing = 12,
-  double crossAxisSpacing = 12,
+  double mainAxisSpacing = 4,
+  double crossAxisSpacing = 4,
 }) {
   return SliverGridDelegateWithFixedCrossAxisCount(
     crossAxisCount: youthShortcutColumnCount(context),
@@ -112,13 +102,14 @@ class YouthExpandableGrid extends StatefulWidget {
   const YouthExpandableGrid({
     super.key,
     required this.children,
-    this.initialCount = 6,
-    this.mainAxisSpacing = 12,
-    this.crossAxisSpacing = 12,
+    this.initialCount,
+    this.mainAxisSpacing = 4,
+    this.crossAxisSpacing = 4,
   });
 
   final List<Widget> children;
-  final int initialCount;
+  /// Tiles shown before "Show all". Defaults to two full rows.
+  final int? initialCount;
   final double mainAxisSpacing;
   final double crossAxisSpacing;
 
@@ -132,9 +123,9 @@ class _YouthExpandableGridState extends State<YouthExpandableGrid> {
   @override
   Widget build(BuildContext context) {
     final total = widget.children.length;
-    final canExpand = total > widget.initialCount;
-    final visible =
-        _expanded || !canExpand ? total : widget.initialCount;
+    final initial = widget.initialCount ?? youthShortcutColumnCount(context) * 2;
+    final canExpand = total > initial;
+    final visible = _expanded || !canExpand ? total : initial;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -167,7 +158,7 @@ class _YouthExpandableGridState extends State<YouthExpandableGrid> {
                     : Icons.keyboard_arrow_down_rounded,
               ),
               label: Text(
-                _expanded ? 'See Less' : 'See More (${total - visible})',
+                _expanded ? 'Show less' : 'Show all (${total - visible} more)',
               ),
             ),
           ),

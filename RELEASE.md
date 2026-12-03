@@ -103,4 +103,4 @@ Upload `build/ios/ipa/*.ipa` with **Transporter** or Xcode → Organizer → Dis
 | Encryption export | `ITSAppUsesNonExemptEncryption = false` |
 | Account deletion | Profile → Delete account → `DELETE /api/v1/me` |
 | Privacy policy | Linked from Profile and sign-up (`AppConfig.privacyPolicyUrl`) |
-| API | `https://couyp.kemmytech.com/api/v1` (override with `--dart-define=API_BASE_URL=...`) |
+| API | `https://couyp.kemmytech.com/api/v1` (override with `--dart-define=API_BASE_URL=...`). Installed apps can be moved to another address from Admin > Settings > Mobile App; they switch only after the new address answers `/branding`, and fall back to this built-in address if a saved one stops answering. |

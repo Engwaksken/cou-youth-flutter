@@ -1,5 +1,7 @@
+import 'dart:async';
+
 import '../core/api/api_config.dart';
-import '../core/config/app_config.dart';
+import '../core/api/api_endpoint.dart';
 
 class BrandingData {
   const BrandingData({
@@ -49,8 +51,7 @@ class BrandingService {
     final uri = Uri.tryParse(text);
     if (uri != null && uri.hasScheme) return text;
 
-    final api = Uri.parse(AppConfig.apiBaseUrl);
-    final origin = '${api.scheme}://${api.authority}';
+    final origin = ApiEndpoint.siteOrigin;
     return text.startsWith('/') ? '$origin$text' : '$origin/storage/$text';
   }
 
@@ -61,6 +62,13 @@ class BrandingService {
       if (raw is! Map) return BrandingData.fallback;
 
       final data = Map<String, dynamic>.from(raw);
+
+      // The admin may have moved the API. Switch in the background; the next request
+      // uses the new address once it is confirmed to answer.
+      final remoteApi = data.containsKey('api_base_url')
+          ? '${data['api_base_url'] ?? ''}'
+          : null;
+      if (remoteApi != null) unawaited(ApiEndpoint.applyRemote(remoteApi));
       final logo = resolveUrl('${data['logo_url'] ?? ''}'.trim());
 
       return BrandingData(

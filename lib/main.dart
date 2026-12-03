@@ -1,18 +1,25 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'app/auth_gate.dart';
 import 'app/main_navigation_screen.dart';
 import 'core/accessibility/accessibility_controller.dart';
+import 'core/api/api_endpoint.dart';
 import 'core/localization/app_locale_controller.dart';
 import 'core/localization/app_strings.dart';
 import 'core/theme/app_theme.dart';
+import 'services/branding_service.dart';
 import 'widgets/connectivity_gate.dart';
 import 'widgets/youth_decorated_background.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await ApiEndpoint.init();
   runApp(const CouYouthApp());
+  // Also picks up an API address change made in Admin > Settings.
+  unawaited(BrandingService.load());
 }
 
 class CouYouthApp extends StatelessWidget {

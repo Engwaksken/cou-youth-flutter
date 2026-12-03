@@ -78,7 +78,8 @@ class _AnnualThemeScreenState extends State<AnnualThemeScreen> {
                   YouthEmptyState(
                     icon: Icons.auto_stories_outlined,
                     title: 'Annual Theme',
-                    message: 'Annual theme information has not been published yet.',
+                    message:
+                        'Annual theme information has not been published yet.',
                   ),
                 ],
               );
@@ -88,19 +89,29 @@ class _AnnualThemeScreenState extends State<AnnualThemeScreen> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
               children: [
-                _InfoCard(
-                  icon: Icons.flag_outlined,
-                  title: 'Mission',
-                  text: content.mission ?? 'Mission has not been published yet.',
-                ),
-                const SizedBox(height: 12),
-                _InfoCard(
-                  icon: Icons.visibility_outlined,
-                  title: 'Vision',
-                  text: content.vision ?? 'Vision has not been published yet.',
-                ),
-                const SizedBox(height: 18),
                 _ThemeCard(theme: content.theme),
+                const SizedBox(height: 16),
+                Card(
+                  child: Column(
+                    children: [
+                      _InfoSection(
+                        icon: Icons.flag_outlined,
+                        title: 'Mission',
+                        text:
+                            content.mission ??
+                            'Mission has not been published yet.',
+                      ),
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                      _InfoSection(
+                        icon: Icons.visibility_outlined,
+                        title: 'Vision',
+                        text:
+                            content.vision ??
+                            'Vision has not been published yet.',
+                      ),
+                    ],
+                  ),
+                ),
               ],
             );
           },
@@ -110,8 +121,8 @@ class _AnnualThemeScreenState extends State<AnnualThemeScreen> {
   }
 }
 
-class _InfoCard extends StatelessWidget {
-  const _InfoCard({
+class _InfoSection extends StatelessWidget {
+  const _InfoSection({
     required this.icon,
     required this.title,
     required this.text,
@@ -123,47 +134,45 @@ class _InfoCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Container(
-              width: 48,
-              height: 48,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.primaryLight,
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: Icon(icon, color: AppColors.primary),
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: AppColors.primaryLight,
+              borderRadius: BorderRadius.circular(15),
             ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      color: AppColors.textPrimary,
-                      fontWeight: FontWeight.w800,
-                    ),
+            child: Icon(icon, color: AppColors.primary),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w800,
                   ),
-                  const SizedBox(height: 6),
-                  Text(
-                    text,
-                    style: const TextStyle(
-                      color: AppColors.textSecondary,
-                      height: 1.5,
-                    ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  text,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    height: 1.5,
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -213,7 +222,10 @@ class _ThemeCard extends StatelessWidget {
               children: [
                 if (theme!.year != null)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.primaryLight,
                       borderRadius: BorderRadius.circular(999),
@@ -230,9 +242,9 @@ class _ThemeCard extends StatelessWidget {
                 Text(
                   theme!.title,
                   style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: AppColors.textPrimary,
-                        fontWeight: FontWeight.w800,
-                      ),
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 if (theme!.scriptureReference != null) ...[
                   const SizedBox(height: 8),

@@ -3,17 +3,10 @@ import 'package:flutter/material.dart';
 import '../core/api/api_client.dart';
 import '../core/theme/app_colors.dart';
 import '../services/content_service.dart';
-import '../widgets/youth_app_icon.dart';
+import '../widgets/youth_list_group.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
-import 'accessibility_screen.dart';
-import 'chatbot_screen.dart';
-import 'church_locator_screen.dart';
 import 'content_detail_screen.dart';
-import 'donation_checkout_screen.dart';
-import 'life_groups_screen.dart';
-import 'media_resources_screen.dart';
-import 'youth_hubs_screen.dart';
 
 class DiscoverScreen extends StatefulWidget {
   const DiscoverScreen({super.key, this.onOpenDrawer});
@@ -81,57 +74,9 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final modules = <Widget>[
-      YouthAppIcon(
-        icon: Icons.public_outlined,
-        label: 'Missions',
-        onTap: () => _open(const YouthHubsScreen(initialType: 'mission')),
-      ),
-      YouthAppIcon(
-        icon: Icons.auto_awesome_outlined,
-        label: 'Talent Hub',
-        onTap: () => _open(const YouthHubsScreen(initialType: 'talent')),
-      ),
-      YouthAppIcon(
-        icon: Icons.storefront_outlined,
-        label: 'Youth Business',
-        onTap: () => _open(const YouthHubsScreen(initialType: 'youth_business')),
-      ),
-      YouthAppIcon(
-        icon: Icons.groups_2_outlined,
-        label: 'Life Groups',
-        onTap: () => _open(const LifeGroupsScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.folder_open_outlined,
-        label: 'Media',
-        onTap: () => _open(const MediaResourcesScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.smart_toy_outlined,
-        label: 'Assistant',
-        onTap: () => _open(const ChatbotScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.location_on_outlined,
-        label: 'Churches',
-        onTap: () => _open(const ChurchLocatorScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.handshake_outlined,
-        label: 'Donate',
-        onTap: () => _open(const DonationCheckoutScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.accessibility_new_outlined,
-        label: 'Accessibility',
-        onTap: () => _open(const AccessibilityScreen()),
-      ),
-    ];
-
     return YouthScreenScaffold(
       title: 'Discover',
-      subtitle: 'Explore youth news, resources, opportunities and ministries.',
+      subtitle: 'Youth news, devotions, opportunities and ministry stories.',
       leading: widget.onOpenDrawer == null
           ? null
           : IconButton(
@@ -212,27 +157,12 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(height: 22),
-                    Text(
-                      'Explore more',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w800,
-                          ),
-                    ),
-                    const SizedBox(height: 8),
-                    YouthExpandableGrid(children: modules),
-                    const SizedBox(height: 22),
-                    Text(
+                    const SizedBox(height: 18),
+                    YouthSectionTitle(
                       _type == null
                           ? 'Latest resources'
                           : _filters[_type] ?? 'Resources',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w800,
-                          ),
                     ),
-                    const SizedBox(height: 10),
                   ],
                 ),
               ),
@@ -272,54 +202,21 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
 
                 return SliverPadding(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-                  sliver: SliverList.separated(
+                  sliver: SliverList.builder(
                     itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       final item = items[index];
                       final id = _asInt(item['id']);
                       final type = '${item['type'] ?? 'resource'}';
                       final summary = _plainText('${item['summary'] ?? ''}');
 
-                      return Card(
-                        child: ListTile(
-                          minVerticalPadding: 12,
-                          leading: Container(
-                            width: 46,
-                            height: 46,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryLight,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Icon(
-                              _iconForType(type),
-                              color: AppColors.primary,
-                            ),
-                          ),
-                          title: Text(
-                            '${item['title'] ?? 'Youth resource'}',
-                            style: const TextStyle(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          subtitle: Padding(
-                            padding: const EdgeInsets.only(top: 5),
-                            child: Text(
-                              summary.isEmpty ? _labelForType(type) : summary,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: AppColors.textSecondary,
-                                height: 1.35,
-                              ),
-                            ),
-                          ),
-                          trailing: const Icon(
-                            Icons.chevron_right_rounded,
-                            color: AppColors.textMuted,
-                          ),
+                      return YouthGroupedItem(
+                        index: index,
+                        count: items.length,
+                        child: YouthListRow(
+                          icon: _iconForType(type),
+                          title: '${item['title'] ?? 'Youth resource'}',
+                          subtitle: summary.isEmpty ? _labelForType(type) : summary,
                           onTap: id == null
                               ? null
                               : () => _open(
