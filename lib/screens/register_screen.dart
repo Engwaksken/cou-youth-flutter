@@ -69,7 +69,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   bool get _showGuardianFields {
     final age = _age;
-    return age != null && age >= 12 && age <= 17;
+    return age != null && age >= 13 && age <= 17;
   }
 
   bool _strongPassword(String value) {
@@ -84,7 +84,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final value = await showDatePicker(
       context: context,
       firstDate: DateTime(now.year - 36),
-      lastDate: DateTime(now.year - 12, now.month, now.day),
+      lastDate: DateTime(now.year - 13, now.month, now.day),
       initialDate: DateTime(now.year - 18, now.month, now.day),
     );
 
@@ -112,7 +112,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
 
     final age = _age;
-    if (age == null || age < 12 || age > 35) {
+    if (age == null || age < 13 || age > 35) {
       setState(() => _error = strings.text('age_range'));
       return;
     }

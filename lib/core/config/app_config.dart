@@ -28,5 +28,7 @@ class AppConfig {
 
   static String get accountDeletionUrl => '$siteUrl/account/delete';
 
+  static String get donateUrl => '$siteUrl/donate';
+
   static bool get isProduction => environment == 'production';
 }

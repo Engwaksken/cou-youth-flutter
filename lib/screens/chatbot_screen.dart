@@ -100,6 +100,37 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
     }
   }
 
+  /// The member's question that an answer at [index] replied to.
+  String? _questionBefore(int index) {
+    for (var i = index - 1; i >= 0; i--) {
+      if (_messages[i].fromUser) return _messages[i].text;
+    }
+    return null;
+  }
+
+  Future<void> _report(String question, String answer) async {
+    final sent = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => _ReportSheet(
+        onSend: (reason, details) => _service.report(
+          question: question,
+          answer: answer,
+          reason: reason,
+          details: details,
+        ),
+      ),
+    );
+    if (sent == true && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Thank you. The youth ministry team will review this answer.'),
+        ),
+      );
+    }
+  }
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!_scrollController.hasClients) return;
@@ -210,7 +241,10 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 itemCount: _messages.length,
                 itemBuilder: (context, index) {
                   final message = _messages[index];
-                  return Semantics(
+                  final question = _questionBefore(index);
+                  final reportable =
+                      !message.fromUser && !message.isError && question != null;
+                  final bubble = Semantics(
                     label: message.fromUser
                         ? 'Your message: ${message.text}'
                         : 'Youth Assistant: ${message.text}',
@@ -254,6 +288,26 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                         ),
                       ),
                     ),
+                  );
+                  if (!reportable) return bubble;
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      bubble,
+                      Transform.translate(
+                        offset: const Offset(0, -8),
+                        child: TextButton.icon(
+                          onPressed: () => _report(question, message.text),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.textMuted,
+                            visualDensity: VisualDensity.compact,
+                            textStyle: const TextStyle(fontSize: 12.5),
+                          ),
+                          icon: const Icon(Icons.outlined_flag_rounded, size: 16),
+                          label: const Text('Report'),
+                        ),
+                      ),
+                    ],
                   );
                 },
               ),
@@ -340,6 +394,129 @@ class _SupportAction extends StatelessWidget {
         onPressed: onPressed,
         icon: Icon(icon, size: 18),
         label: Text(label),
+      ),
+    );
+  }
+}
+
+/// Asks why an answer is being reported and sends it. Pops `true` when sent.
+class _ReportSheet extends StatefulWidget {
+  const _ReportSheet({required this.onSend});
+
+  final Future<void> Function(String reason, String details) onSend;
+
+  @override
+  State<_ReportSheet> createState() => _ReportSheetState();
+}
+
+class _ReportSheetState extends State<_ReportSheet> {
+  final _details = TextEditingController();
+  String? _reason;
+  bool _busy = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _details.dispose();
+    super.dispose();
+  }
+
+  Future<void> _send() async {
+    final reason = _reason;
+    if (reason == null) {
+      setState(() => _error = 'Choose a reason.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await widget.onSend(reason, _details.text);
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } catch (_) {
+      if (mounted) {
+        setState(() => _error = 'The report could not be sent. Please try again.');
+      }
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Padding(
+        padding: EdgeInsets.fromLTRB(
+          20,
+          0,
+          20,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'Report this answer',
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'The youth ministry team will see your question and this answer.',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+              const SizedBox(height: 8),
+              RadioGroup<String>(
+                groupValue: _reason,
+                onChanged: (value) => setState(() => _reason = value),
+                child: Column(
+                  children: [
+                    for (final entry in ChatbotService.reportReasons.entries)
+                      RadioListTile<String>(
+                        value: entry.key,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(entry.value),
+                      ),
+                  ],
+                ),
+              ),
+              TextField(
+                controller: _details,
+                maxLength: 500,
+                maxLines: 3,
+                minLines: 1,
+                decoration: const InputDecoration(
+                  labelText: 'More details (optional)',
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 4),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                onPressed: _busy ? null : _send,
+                icon: _busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.send_rounded),
+                label: const Text('Send report'),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

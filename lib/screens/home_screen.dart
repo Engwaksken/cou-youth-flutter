@@ -66,7 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
         YouthAppIcon(
           icon: feature.icon,
           label: feature.label,
-          onTap: () => _open(context, feature.builder(context)),
+          onTap: () => feature.open(context),
         ),
     ];
 

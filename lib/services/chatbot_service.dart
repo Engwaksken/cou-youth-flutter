@@ -18,4 +18,27 @@ class ChatbotService {
       'The assistant did not return a response. Please try again.',
     );
   }
+
+  /// Reasons a member can give when reporting an answer (keys match the platform).
+  static const reportReasons = <String, String>{
+    'offensive': 'Offensive or hurtful',
+    'unsafe': 'Unsafe or harmful advice',
+    'inaccurate': 'Wrong or misleading',
+    'other': 'Something else',
+  };
+
+  /// Sends an answer to the youth ministry team for review.
+  Future<void> report({
+    required String question,
+    required String answer,
+    required String reason,
+    String? details,
+  }) async {
+    await api.post('/chatbot/reports', {
+      'question': question,
+      'answer': answer,
+      'reason': reason,
+      if (details != null && details.trim().isNotEmpty) 'details': details.trim(),
+    });
+  }
 }
