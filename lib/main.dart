@@ -17,6 +17,7 @@ import 'widgets/youth_decorated_background.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ApiEndpoint.init();
+  await BrandingService.restore();
   runApp(const CouYouthApp());
   // Also picks up an API address change made in Admin > Settings.
   unawaited(BrandingService.load());
@@ -32,52 +33,70 @@ class CouYouthApp extends StatelessWidget {
       builder: (context, accessibility, _) {
         return ValueListenableBuilder<Locale>(
           valueListenable: AppLocaleController.instance,
-          builder: (context, _, _) {
-            return MaterialApp(
-              debugShowCheckedModeBanner: false,
-              title: 'Church of Uganda Youth Platform',
-              theme: buildYouthTheme(accessibility),
-              locale: const Locale('en'),
-              supportedLocales: const [Locale('en')],
-              localizationsDelegates: const [
-                AppStrings.delegate,
-                GlobalMaterialLocalizations.delegate,
-                GlobalWidgetsLocalizations.delegate,
-                GlobalCupertinoLocalizations.delegate,
-              ],
-              builder: (context, child) {
-                if (child == null) return const SizedBox.shrink();
+          builder: (context, _, _) => ValueListenableBuilder<BrandingData>(
+            valueListenable: BrandingService.current,
+            builder: (context, _, _) {
+              return MaterialApp(
+                debugShowCheckedModeBanner: false,
+                // Follows the system name set in Admin > Settings.
+                title: BrandingService.current.value.name,
+                theme: buildYouthTheme(accessibility),
+                locale: const Locale('en'),
+                supportedLocales: const [Locale('en')],
+                localizationsDelegates: const [
+                  AppStrings.delegate,
+                  GlobalMaterialLocalizations.delegate,
+                  GlobalWidgetsLocalizations.delegate,
+                  GlobalCupertinoLocalizations.delegate,
+                ],
+                builder: (context, child) {
+                  if (child == null) return const SizedBox.shrink();
 
-                final mediaQuery = MediaQuery.of(context).copyWith(
-                  textScaler: TextScaler.linear(accessibility.textScale),
-                  disableAnimations: accessibility.reduceMotion,
-                );
-
-                Widget result = YouthDecoratedBackground(
-                  child: MediaQuery(data: mediaQuery, child: child),
-                );
-
-                if (accessibility.grayscale) {
-                  result = ColorFiltered(
-                    colorFilter: const ColorFilter.matrix(<double>[
-                      0.2126, 0.7152, 0.0722, 0, 0,
-                      0.2126, 0.7152, 0.0722, 0, 0,
-                      0.2126, 0.7152, 0.0722, 0, 0,
-                      0, 0, 0, 1, 0,
-                    ]),
-                    child: result,
+                  final mediaQuery = MediaQuery.of(context).copyWith(
+                    textScaler: TextScaler.linear(accessibility.textScale),
+                    disableAnimations: accessibility.reduceMotion,
                   );
-                }
 
-                return result;
-              },
-              home: const ConnectivityGate(
-                child: AuthGate(
-                  authenticatedBuilder: _buildMainNavigation,
+                  Widget result = YouthDecoratedBackground(
+                    child: MediaQuery(data: mediaQuery, child: child),
+                  );
+
+                  if (accessibility.grayscale) {
+                    result = ColorFiltered(
+                      colorFilter: const ColorFilter.matrix(<double>[
+                        0.2126,
+                        0.7152,
+                        0.0722,
+                        0,
+                        0,
+                        0.2126,
+                        0.7152,
+                        0.0722,
+                        0,
+                        0,
+                        0.2126,
+                        0.7152,
+                        0.0722,
+                        0,
+                        0,
+                        0,
+                        0,
+                        0,
+                        1,
+                        0,
+                      ]),
+                      child: result,
+                    );
+                  }
+
+                  return result;
+                },
+                home: const ConnectivityGate(
+                  child: AuthGate(authenticatedBuilder: _buildMainNavigation),
                 ),
-              ),
-            );
-          },
+              );
+            },
+          ),
         );
       },
     );

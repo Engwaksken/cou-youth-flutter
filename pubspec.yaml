@@ -31,13 +31,16 @@ dev_dependencies:
 
   flutter_lints: ^6.0.0
   flutter_launcher_icons: ^0.14.4
+  image: ^4.13.1
 
+# Icons come from the system logo / favicon set in Admin > Settings:
+# run `dart run tool/sync_brand_assets.dart` before a store build.
 flutter_launcher_icons:
   android: true
   ios: true
   image_path: assets/branding/app_icon.png
   adaptive_icon_background: "#FFFFFF"
-  adaptive_icon_foreground: assets/branding/app_icon.png
+  adaptive_icon_foreground: assets/branding/app_icon_foreground.png
   remove_alpha_ios: true
 
 flutter:

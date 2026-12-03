@@ -4,6 +4,7 @@ import '../app/app_features.dart';
 import '../core/api/api_config.dart';
 import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
+import '../services/branding_service.dart';
 import '../widgets/youth_app_icon.dart';
 import '../widgets/youth_list_group.dart';
 import '../widgets/youth_screen_scaffold.dart';
@@ -69,55 +70,61 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
     ];
 
-    return YouthScreenScaffold(
-      title: 'COU Youth',
-      subtitle: 'Faith • Community • Opportunity',
-      leading: widget.onOpenDrawer == null
-          ? null
-          : IconButton(
-              tooltip: 'Open menu',
-              onPressed: widget.onOpenDrawer,
-              icon: const Icon(Icons.menu_rounded),
-            ),
-      actions: [
-        IconButton(
-          tooltip: 'Accessibility',
-          onPressed: () => _open(context, const AccessibilityScreen()),
-          icon: const Icon(
-            Icons.accessibility_new_outlined,
-            color: Colors.white,
-          ),
-        ),
-        IconButton(
-          tooltip: strings.text('notifications'),
-          onPressed: () => _open(context, const NotificationsScreen()),
-          icon: const Icon(Icons.notifications_none_rounded, color: Colors.white),
-        ),
-      ],
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
-        children: [
-          _WelcomePanel(firstName: _firstName),
-          const SizedBox(height: 20),
-          const YouthSectionTitle('Quick access'),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
-              child: YouthExpandableGrid(children: shortcuts),
-            ),
-          ),
-          const SizedBox(height: 20),
-          YouthListGroup(
-            children: [
-              YouthListRow(
-                icon: Icons.shield_outlined,
-                title: 'Safety Centre',
-                subtitle: 'Report a concern and manage your safety settings.',
-                onTap: () => _open(context, const SafetyCenterScreen()),
+    return ValueListenableBuilder<BrandingData>(
+      valueListenable: BrandingService.current,
+      builder: (context, brand, _) => YouthScreenScaffold(
+        title: brand.shortName,
+        subtitle: 'Faith • Community • Opportunity',
+        leading: widget.onOpenDrawer == null
+            ? null
+            : IconButton(
+                tooltip: 'Open menu',
+                onPressed: widget.onOpenDrawer,
+                icon: const Icon(Icons.menu_rounded),
               ),
-            ],
+        actions: [
+          IconButton(
+            tooltip: 'Accessibility',
+            onPressed: () => _open(context, const AccessibilityScreen()),
+            icon: const Icon(
+              Icons.accessibility_new_outlined,
+              color: Colors.white,
+            ),
+          ),
+          IconButton(
+            tooltip: strings.text('notifications'),
+            onPressed: () => _open(context, const NotificationsScreen()),
+            icon: const Icon(
+              Icons.notifications_none_rounded,
+              color: Colors.white,
+            ),
           ),
         ],
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
+          children: [
+            _WelcomePanel(firstName: _firstName),
+            const SizedBox(height: 20),
+            const YouthSectionTitle('Quick access'),
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
+                child: YouthExpandableGrid(children: shortcuts),
+              ),
+            ),
+            const SizedBox(height: 20),
+            YouthListGroup(
+              children: [
+                YouthListRow(
+                  icon: Icons.shield_outlined,
+                  title: 'Safety Centre',
+                  subtitle: 'Report a concern and manage your safety settings.',
+                  onTap: () => _open(context, const SafetyCenterScreen()),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -155,17 +162,16 @@ class _WelcomePanel extends StatelessWidget {
       text: 'Rejoice evermore. Pray without ceasing.',
       reference: '1 Thessalonians 5:16–17',
     ),
-    (
-      text: 'We walk by faith, not by sight.',
-      reference: '2 Corinthians 5:7',
-    ),
+    (text: 'We walk by faith, not by sight.', reference: '2 Corinthians 5:7'),
   ];
 
   ({String text, String reference}) get _todayVerse {
     final now = DateTime.now();
-    final day = DateTime(now.year, now.month, now.day)
-        .difference(DateTime(now.year, 1, 1))
-        .inDays;
+    final day = DateTime(
+      now.year,
+      now.month,
+      now.day,
+    ).difference(DateTime(now.year, 1, 1)).inDays;
     return _verses[day % _verses.length];
   }
 
@@ -236,9 +242,9 @@ class _WelcomePanel extends StatelessWidget {
                       Text(
                         welcome,
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: AppColors.textPrimary,
-                              fontWeight: FontWeight.w800,
-                            ),
+                          color: AppColors.textPrimary,
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                       const SizedBox(height: 8),
                       const Text(
@@ -254,10 +260,10 @@ class _WelcomePanel extends StatelessWidget {
                       Text(
                         '“${verse.text}”',
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                              color: AppColors.textSecondary,
-                              height: 1.5,
-                              fontStyle: FontStyle.italic,
-                            ),
+                          color: AppColors.textSecondary,
+                          height: 1.5,
+                          fontStyle: FontStyle.italic,
+                        ),
                       ),
                       const SizedBox(height: 5),
                       Text(
