@@ -27,7 +27,8 @@ class ApiClient {
         _connectivity = connectivity,
         _cache = cache;
 
-  final String baseUrl;
+  /// Changes when the admin moves the API (see ApiEndpoint).
+  String baseUrl;
   final http.Client _client;
   final ConnectivityService? _connectivity;
   final OfflineCacheService? _cache;

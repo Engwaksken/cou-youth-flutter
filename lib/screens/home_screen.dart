@@ -1,23 +1,15 @@
 import 'package:flutter/material.dart';
 
+import '../app/app_features.dart';
 import '../core/api/api_config.dart';
 import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../widgets/youth_app_icon.dart';
+import '../widgets/youth_list_group.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import 'accessibility_screen.dart';
-import 'annual_theme_screen.dart';
-import 'chatbot_screen.dart';
-import 'church_locator_screen.dart';
-import 'donation_checkout_screen.dart';
-import 'events_screen.dart';
-import 'life_groups_screen.dart';
-import 'media_resources_screen.dart';
 import 'notifications_screen.dart';
-import 'opportunities_screen.dart';
-import 'prayer_screen.dart';
 import 'safety_center_screen.dart';
-import 'youth_hubs_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.onOpenDrawer});
@@ -69,75 +61,12 @@ class _HomeScreenState extends State<HomeScreen> {
     final strings = AppStrings.of(context);
 
     final shortcuts = <Widget>[
-      YouthAppIcon(
-        icon: Icons.auto_stories_outlined,
-        label: 'Annual Theme',
-        onTap: () => _open(context, const AnnualThemeScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.event_outlined,
-        label: 'Events',
-        onTap: () => _open(context, const EventsScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.location_on_outlined,
-        label: 'Church Locator',
-        onTap: () => _open(context, const ChurchLocatorScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.groups_2_outlined,
-        label: 'Life Groups',
-        onTap: () => _open(context, const LifeGroupsScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.volunteer_activism_outlined,
-        label: 'Prayer',
-        onTap: () => _open(context, const PrayerScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.handshake_outlined,
-        label: 'Donate',
-        onTap: () => _open(context, const DonationCheckoutScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.folder_open_outlined,
-        label: 'Media',
-        onTap: () => _open(context, const MediaResourcesScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.work_outline,
-        label: 'Opportunities',
-        onTap: () => _open(context, const OpportunitiesScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.public_outlined,
-        label: 'Missions',
-        onTap: () => _open(
-          context,
-          const YouthHubsScreen(initialType: 'mission'),
+      for (final feature in appFeatures)
+        YouthAppIcon(
+          icon: feature.icon,
+          label: feature.label,
+          onTap: () => _open(context, feature.builder(context)),
         ),
-      ),
-      YouthAppIcon(
-        icon: Icons.auto_awesome_outlined,
-        label: 'Talent Hub',
-        onTap: () => _open(
-          context,
-          const YouthHubsScreen(initialType: 'talent'),
-        ),
-      ),
-      YouthAppIcon(
-        icon: Icons.storefront_outlined,
-        label: 'Youth Business',
-        onTap: () => _open(
-          context,
-          const YouthHubsScreen(initialType: 'youth_business'),
-        ),
-      ),
-      YouthAppIcon(
-        icon: Icons.smart_toy_outlined,
-        label: 'Youth Assistant',
-        onTap: () => _open(context, const ChatbotScreen()),
-      ),
     ];
 
     return YouthScreenScaffold(
@@ -169,47 +98,24 @@ class _HomeScreenState extends State<HomeScreen> {
         padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
         children: [
           _WelcomePanel(firstName: _firstName),
-          const SizedBox(height: 24),
-          Text(
-            'Quick Access',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w800,
-                ),
-          ),
-          const SizedBox(height: 4),
-          const Text(
-            'Explore the platform.',
-            style: TextStyle(
-              color: AppColors.textSecondary,
-              fontSize: 13.5,
-            ),
-          ),
-          const SizedBox(height: 14),
-          YouthExpandableGrid(children: shortcuts),
-          const SizedBox(height: 24),
+          const SizedBox(height: 20),
+          const YouthSectionTitle('Quick access'),
           Card(
-            elevation: 2,
-            child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: AppColors.primaryLight,
-                foregroundColor: AppColors.primary,
-                child: Icon(Icons.shield_outlined),
-              ),
-              title: const Text(
-                'Safe community',
-                style: TextStyle(
-                  color: AppColors.textPrimary,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              subtitle: const Text(
-                'Prayer, safeguarding and accessibility support.',
-                style: TextStyle(color: AppColors.textSecondary),
-              ),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => _open(context, const SafetyCenterScreen()),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(8, 10, 8, 4),
+              child: YouthExpandableGrid(children: shortcuts),
             ),
+          ),
+          const SizedBox(height: 20),
+          YouthListGroup(
+            children: [
+              YouthListRow(
+                icon: Icons.shield_outlined,
+                title: 'Safety Centre',
+                subtitle: 'Report a concern and manage your safety settings.',
+                onTap: () => _open(context, const SafetyCenterScreen()),
+              ),
+            ],
           ),
         ],
       ),
@@ -272,18 +178,12 @@ class _WelcomePanel extends StatelessWidget {
     return Semantics(
       header: true,
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(18),
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: AppColors.borderStrong),
-          boxShadow: [
-            BoxShadow(
-              color: AppColors.primary.withValues(alpha: .09),
-              blurRadius: 24,
-              offset: const Offset(0, 8),
-            ),
-          ],
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
         ),
         child: Stack(
           children: [
@@ -315,32 +215,32 @@ class _WelcomePanel extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Container(
-                  width: 56,
-                  height: 56,
+                  width: 44,
+                  height: 44,
                   decoration: BoxDecoration(
                     color: AppColors.primaryLight,
-                    borderRadius: BorderRadius.circular(18),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                   alignment: Alignment.center,
                   child: const Icon(
                     Icons.auto_stories_outlined,
                     color: AppColors.primary,
-                    size: 29,
+                    size: 24,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 14),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         welcome,
-                        style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
                               color: AppColors.textPrimary,
                               fontWeight: FontWeight.w800,
                             ),
                       ),
-                      const SizedBox(height: 10),
+                      const SizedBox(height: 8),
                       const Text(
                         'Daily Bible Verse',
                         style: TextStyle(

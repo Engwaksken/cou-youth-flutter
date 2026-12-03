@@ -1,3 +1,5 @@
+import '../api/api_endpoint.dart';
+
 class AppConfig {
   AppConfig._();
 
@@ -18,11 +20,9 @@ class AppConfig {
 
   static const Duration apiTimeout = Duration(seconds: 30);
 
-  /// Public website origin, derived from the API URL (".../api/v1" removed).
-  static String get siteUrl {
-    final uri = Uri.parse(apiBaseUrl);
-    return '${uri.scheme}://${uri.authority}';
-  }
+  /// Public website origin of the API in use (".../api/v1" removed). Follows the
+  /// address set in Admin > Settings > Mobile App.
+  static String get siteUrl => ApiEndpoint.siteOrigin;
 
   static String get privacyPolicyUrl => '$siteUrl/privacy';
 

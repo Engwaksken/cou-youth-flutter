@@ -53,17 +53,18 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
     ),
     cardTheme: CardThemeData(
       margin: EdgeInsets.zero,
-      elevation: accessibility.highContrast ? 1 : 2.5,
-      shadowColor: AppColors.primary.withValues(alpha: .12),
+      // Flat cards with a light border: content, not shadows, carries the screen.
+      elevation: 0,
+      shadowColor: Colors.transparent,
       color: AppColors.surface,
       surfaceTintColor: Colors.transparent,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(
           color: accessibility.highContrast
               ? Colors.black
-              : AppColors.borderStrong,
+              : AppColors.border,
         ),
       ),
     ),

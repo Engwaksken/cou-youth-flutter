@@ -7,17 +7,15 @@ import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/external_links.dart';
 import '../services/branding_service.dart';
-import '../widgets/youth_app_icon.dart';
+import '../widgets/youth_list_group.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
 import 'accessibility_screen.dart';
 import 'biometric_settings_screen.dart';
 import 'certificates_screen.dart';
-import 'chatbot_screen.dart';
 import 'edit_profile_screen.dart';
 import 'guardian_consent_screen.dart';
 import 'notification_preferences_screen.dart';
-import 'opportunities_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -135,65 +133,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     final strings = AppStrings.of(context);
-    final tools = <Widget>[
-      YouthAppIcon(
-        icon: Icons.edit_outlined,
-        label: 'Edit Profile',
-        onTap: _openEditProfile,
-      ),
-      YouthAppIcon(
-        icon: Icons.fingerprint_rounded,
-        label: 'Fingerprint',
-        semanticLabel: 'Fingerprint login settings',
-        onTap: () => _openSignedInOnly(const BiometricSettingsScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.smart_toy_outlined,
-        label: strings.text('youth_assistant'),
-        onTap: () => _open(const ChatbotScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.work_outline,
-        label: strings.text('opportunities'),
-        onTap: () => _open(const OpportunitiesScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.family_restroom_outlined,
-        label: 'Guardian',
-        semanticLabel: 'Guardian consent',
-        onTap: () async {
-          if (!_signedIn) {
-            _openSignedInOnly(const GuardianConsentScreen());
-            return;
-          }
-          await Navigator.of(context).push(
-            MaterialPageRoute<void>(builder: (_) => const GuardianConsentScreen()),
-          );
-          if (mounted) await _refresh();
-        },
-      ),
-      YouthAppIcon(
-        icon: Icons.workspace_premium_outlined,
-        label: strings.text('certificates'),
-        onTap: () => _openSignedInOnly(const CertificatesScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.notifications_outlined,
-        label: 'Alerts',
-        semanticLabel: strings.text('notification_preferences'),
-        onTap: () => _openSignedInOnly(const NotificationPreferencesScreen()),
-      ),
-      YouthAppIcon(
-        icon: Icons.language_outlined,
-        label: strings.text('language'),
-        onTap: _chooseLanguage,
-      ),
-      YouthAppIcon(
-        icon: Icons.accessibility_new_outlined,
-        label: strings.text('accessibility'),
-        onTap: () => _open(const AccessibilityScreen()),
-      ),
-    ];
+    Future<void> openGuardian() async {
+      if (!_signedIn) {
+        _openSignedInOnly(const GuardianConsentScreen());
+        return;
+      }
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const GuardianConsentScreen()),
+      );
+      if (mounted) await _refresh();
+    }
 
     return YouthScreenScaffold(
       title: strings.text('profile'),
@@ -212,19 +161,74 @@ class _ProfileScreenState extends State<ProfileScreen> {
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
           children: [
             _buildProfileCard(context),
-            const SizedBox(height: 22),
-            Text(
-              'My tools',
-              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
+            const SizedBox(height: 20),
+            const YouthSectionTitle('Account'),
+            YouthListGroup(
+              children: [
+                YouthListRow(
+                  icon: Icons.edit_outlined,
+                  title: 'Edit profile',
+                  subtitle: 'Name, photo, parish and contact details',
+                  onTap: _openEditProfile,
+                ),
+                YouthListRow(
+                  icon: Icons.workspace_premium_outlined,
+                  title: strings.text('certificates'),
+                  subtitle: 'Certificates from completed courses',
+                  onTap: () => _openSignedInOnly(const CertificatesScreen()),
+                ),
+                YouthListRow(
+                  icon: Icons.family_restroom_outlined,
+                  title: 'Guardian consent',
+                  subtitle: 'For members under 18',
+                  onTap: openGuardian,
+                ),
+              ],
             ),
-            const SizedBox(height: 10),
-            YouthExpandableGrid(
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              children: tools,
+            const SizedBox(height: 20),
+            const YouthSectionTitle('Preferences'),
+            YouthListGroup(
+              children: [
+                YouthListRow(
+                  icon: Icons.notifications_outlined,
+                  title: strings.text('notification_preferences'),
+                  onTap: () => _openSignedInOnly(const NotificationPreferencesScreen()),
+                ),
+                YouthListRow(
+                  icon: Icons.fingerprint_rounded,
+                  title: 'Fingerprint login',
+                  onTap: () => _openSignedInOnly(const BiometricSettingsScreen()),
+                ),
+                YouthListRow(
+                  icon: Icons.language_outlined,
+                  title: strings.text('language'),
+                  onTap: _chooseLanguage,
+                ),
+                YouthListRow(
+                  icon: Icons.accessibility_new_outlined,
+                  title: strings.text('accessibility'),
+                  onTap: () => _open(const AccessibilityScreen()),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
+            const YouthSectionTitle('Privacy'),
+            YouthListGroup(
+              children: [
+                YouthListRow(
+                  icon: Icons.privacy_tip_outlined,
+                  title: 'Privacy Policy',
+                  trailing: const Icon(Icons.open_in_new_rounded, size: 18, color: AppColors.textMuted),
+                  onTap: () => openPrivacyPolicy(context),
+                ),
+                if (_signedIn)
+                  YouthListRow(
+                    icon: Icons.delete_forever_outlined,
+                    title: 'Delete account',
+                    destructive: true,
+                    onTap: _exiting ? null : _confirmDeleteAccount,
+                  ),
+              ],
             ),
             const SizedBox(height: 20),
             SizedBox(
@@ -247,23 +251,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 8),
-            Center(
-              child: TextButton.icon(
-                onPressed: () => openPrivacyPolicy(context),
-                icon: const Icon(Icons.privacy_tip_outlined, size: 18),
-                label: const Text('Privacy Policy'),
-              ),
-            ),
-            if (_signedIn)
-              Center(
-                child: TextButton.icon(
-                  onPressed: _exiting ? null : _confirmDeleteAccount,
-                  style: TextButton.styleFrom(foregroundColor: Colors.red.shade700),
-                  icon: const Icon(Icons.delete_forever_outlined, size: 18),
-                  label: const Text('Delete account'),
-                ),
-              ),
           ],
         ),
       ),
