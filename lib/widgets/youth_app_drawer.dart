@@ -6,7 +6,7 @@ import '../screens/accessibility_screen.dart';
 import '../screens/annual_theme_screen.dart';
 import '../screens/chatbot_screen.dart';
 import '../screens/church_locator_screen.dart';
-import '../screens/donation_checkout_screen.dart';
+import '../core/utils/external_links.dart';
 import '../screens/life_groups_screen.dart';
 import '../screens/media_resources_screen.dart';
 import '../screens/notifications_screen.dart';
@@ -131,7 +131,10 @@ class YouthAppDrawer extends StatelessWidget {
                   _DrawerItem(icon: Icons.folder_open_outlined, label: 'Media & Resources', onTap: () => _open(context, const MediaResourcesScreen())),
                   _DrawerItem(icon: Icons.work_outline, label: 'Opportunities', onTap: () => _open(context, const OpportunitiesScreen())),
                   const _SectionLabel('Support'),
-                  _DrawerItem(icon: Icons.handshake_outlined, label: 'Donate', onTap: () => _open(context, const DonationCheckoutScreen())),
+                  _DrawerItem(icon: Icons.handshake_outlined, label: 'Donate', onTap: () {
+                    Navigator.of(context).pop();
+                    openDonate(context);
+                  }),
                   _DrawerItem(icon: Icons.smart_toy_outlined, label: 'Youth Assistant', onTap: () => _open(context, const ChatbotScreen())),
                   _DrawerItem(icon: Icons.shield_outlined, label: 'Safety Centre', onTap: () => _open(context, const SafetyCenterScreen())),
                   const _SectionLabel('Account'),

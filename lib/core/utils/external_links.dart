@@ -1,6 +1,8 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../screens/donation_checkout_screen.dart';
 import '../config/app_config.dart';
 
 /// Opens a web page in the system browser, with a snackbar if it fails.
@@ -20,3 +22,21 @@ Future<void> openExternalUrl(BuildContext context, String url) async {
 
 Future<void> openPrivacyPolicy(BuildContext context) =>
     openExternalUrl(context, AppConfig.privacyPolicyUrl);
+
+/// Whether donations open the website instead of the in-app checkout.
+///
+/// Apple only lets approved nonprofits take donations inside an app (and then with
+/// Apple Pay), so on iPhone the Donate button opens the website's donate page in
+/// the browser. Android keeps the in-app mobile money checkout.
+bool get donateOnWebsite => defaultTargetPlatform == TargetPlatform.iOS;
+
+/// Opens donations the way the current platform allows (see [donateOnWebsite]).
+Future<void> openDonate(BuildContext context) async {
+  if (donateOnWebsite) {
+    await openExternalUrl(context, AppConfig.donateUrl);
+    return;
+  }
+  await Navigator.of(context).push(
+    MaterialPageRoute<void>(builder: (_) => const DonationCheckoutScreen()),
+  );
+}

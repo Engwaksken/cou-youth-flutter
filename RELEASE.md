@@ -71,7 +71,7 @@ Output: `build/app/outputs/bundle/release/app-release.aab`. Keep `build/symbols`
 
 - Create the app and opt into **Play App Signing**.
 - Upload the `.aab` to **Internal testing** first, then promote to Production.
-- Complete: Store listing (short + full description, 512×512 icon, 1024×500 feature graphic, at least 2 phone screenshots), **Data safety** form (account info, profile photo, device/push token, biometric use stays on device), Content rating, Target audience (if under-18 users are allowed, Families policy applies), Privacy policy URL, **Account deletion URL**.
+- Complete: Store listing (short + full description, 512×512 icon, 1024×500 feature graphic, at least 2 phone screenshots), **Data safety** form (account info, profile photo, device/push token, biometric use stays on device), Content rating, Target audience (13–15, 16–17 and 18+; the app's minimum age is 13), Privacy policy URL, **Account deletion URL**.
 - New personal developer accounts must run a closed test with 12+ testers for 14 days before production access.
 
 ---
@@ -143,7 +143,7 @@ Upload `build/ios/ipa/*.ipa` with **Transporter** or Xcode → Organizer → Dis
 
 ### 4. App Store Connect
 
-- Screenshots: 6.9" iPhone (required). iPad screenshots are also required because the app currently supports iPad; if you don't want to ship for iPad, set `TARGETED_DEVICE_FAMILY = 1` in Xcode.
+- Screenshots: 6.9" iPhone (required). The app is iPhone-only (`TARGETED_DEVICE_FAMILY = 1`), so no iPad screenshots are needed.
 - App Privacy questionnaire (matches the Play Data safety answers), age rating, privacy policy URL, support URL, and the review demo account.
 - Export compliance: already declared in `Info.plist` (`ITSAppUsesNonExemptEncryption = false`, HTTPS only).
 

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../core/utils/external_links.dart';
 import '../screens/annual_theme_screen.dart';
 import '../screens/chatbot_screen.dart';
 import '../screens/church_locator_screen.dart';
-import '../screens/donation_checkout_screen.dart';
 import '../screens/life_groups_screen.dart';
 import '../screens/media_resources_screen.dart';
 import '../screens/opportunities_screen.dart';
@@ -20,12 +20,24 @@ class AppFeature {
   const AppFeature({
     required this.icon,
     required this.label,
-    required this.builder,
-  });
+    this.builder,
+    this.onOpen,
+  }) : assert(builder != null || onOpen != null);
 
   final IconData icon;
   final String label;
-  final WidgetBuilder builder;
+
+  /// The screen to push, for features that are a screen.
+  final WidgetBuilder? builder;
+
+  /// Custom opening, for features that depend on the platform (e.g. Donate).
+  final Future<void> Function(BuildContext context)? onOpen;
+
+  Future<void> open(BuildContext context) async {
+    final custom = onOpen;
+    if (custom != null) return custom(context);
+    await Navigator.of(context).push(MaterialPageRoute<void>(builder: builder!));
+  }
 }
 
 final List<AppFeature> appFeatures = [
@@ -67,7 +79,7 @@ final List<AppFeature> appFeatures = [
   AppFeature(
     icon: Icons.handshake_outlined,
     label: 'Donate',
-    builder: (_) => const DonationCheckoutScreen(),
+    onOpen: openDonate,
   ),
   AppFeature(
     icon: Icons.public_outlined,
