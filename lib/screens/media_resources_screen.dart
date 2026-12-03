@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api/api_client.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/external_links.dart';
 import '../services/media_service.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
@@ -82,7 +83,9 @@ class _MediaResourcesScreenState extends State<MediaResourcesScreen> {
                 future: _future,
                 builder: (context, snapshot) {
                   if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const YouthLoading(label: 'Loading media resources…');
+                    return const YouthLoading(
+                      label: 'Loading media resources…',
+                    );
                   }
 
                   if (snapshot.hasError) {
@@ -94,7 +97,10 @@ class _MediaResourcesScreenState extends State<MediaResourcesScreen> {
                       children: [
                         SizedBox(
                           height: MediaQuery.sizeOf(context).height * .55,
-                          child: YouthErrorState(message: message, onRetry: _refresh),
+                          child: YouthErrorState(
+                            message: message,
+                            onRetry: _refresh,
+                          ),
                         ),
                       ],
                     );
@@ -110,7 +116,8 @@ class _MediaResourcesScreenState extends State<MediaResourcesScreen> {
                           child: YouthEmptyState(
                             icon: Icons.folder_open_outlined,
                             title: 'No published resources yet',
-                            message: 'New videos, audio, podcasts and documents will appear here.',
+                            message:
+                                'New videos, audio, podcasts and documents will appear here.',
                           ),
                         ),
                       ],
@@ -127,20 +134,17 @@ class _MediaResourcesScreenState extends State<MediaResourcesScreen> {
                       final title =
                           '${item['title'] ?? item['name'] ?? 'Youth resource'}';
                       final description =
-                          '${item['description'] ?? item['summary'] ?? ''}'.trim();
+                          '${item['description'] ?? item['summary'] ?? ''}'
+                              .trim();
 
                       return Card(
                         child: ListTile(
                           minVerticalPadding: 12,
-                          leading: Container(
-                            width: 48,
-                            height: 48,
-                            alignment: Alignment.center,
-                            decoration: BoxDecoration(
-                              color: AppColors.primaryLight,
-                              borderRadius: BorderRadius.circular(15),
-                            ),
-                            child: Icon(_icon(type), color: AppColors.primary),
+                          leading: _Thumbnail(
+                            url: MediaService.isImage(item)
+                                ? MediaService.fileUrl(item)
+                                : null,
+                            icon: _icon(type),
                           ),
                           title: Text(
                             title,
@@ -197,9 +201,10 @@ class _MediaResourcesScreenState extends State<MediaResourcesScreen> {
 
   void _showDetails(Map<String, dynamic> item) {
     final title = '${item['title'] ?? item['name'] ?? 'Resource'}';
-    final description = '${item['description'] ?? item['summary'] ?? ''}'.trim();
-    final url = '${item['url'] ?? item['file_url'] ?? item['source_url'] ?? ''}'
+    final description = '${item['description'] ?? item['summary'] ?? ''}'
         .trim();
+    final url = MediaService.fileUrl(item);
+    final isImage = MediaService.isImage(item);
 
     showModalBottomSheet<void>(
       context: context,
@@ -232,13 +237,48 @@ class _MediaResourcesScreenState extends State<MediaResourcesScreen> {
                     child: Text(
                       title,
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w800,
-                          ),
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
                   ),
                 ],
               ),
+              if (isImage && url != null) ...[
+                const SizedBox(height: 14),
+                GestureDetector(
+                  onTap: () => _openImage(url, title),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(14),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxHeight: MediaQuery.sizeOf(context).height * .45,
+                      ),
+                      child: Image.network(
+                        url,
+                        width: double.infinity,
+                        fit: BoxFit.contain,
+                        semanticLabel: '${item['alt_text'] ?? title}',
+                        loadingBuilder: (context, child, progress) =>
+                            progress == null
+                            ? child
+                            : const SizedBox(
+                                height: 200,
+                                child: Center(
+                                  child: CircularProgressIndicator(),
+                                ),
+                              ),
+                        errorBuilder: (_, _, _) => const _ImageUnavailable(),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 4),
+                const Text(
+                  'Tap the image to zoom.',
+                  style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+                ),
+              ],
               if (description.isNotEmpty) ...[
                 const SizedBox(height: 14),
                 Text(
@@ -249,19 +289,15 @@ class _MediaResourcesScreenState extends State<MediaResourcesScreen> {
                   ),
                 ),
               ],
-              if (url.isNotEmpty) ...[
+              if (url != null && !isImage) ...[
                 const SizedBox(height: 16),
-                const Text(
-                  'Resource link',
-                  style: TextStyle(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
+                SizedBox(
+                  width: double.infinity,
+                  child: FilledButton.icon(
+                    onPressed: () => openExternalUrl(context, url),
+                    icon: const Icon(Icons.open_in_new_rounded),
+                    label: Text(_openLabel('${item['type'] ?? ''}')),
                   ),
-                ),
-                const SizedBox(height: 5),
-                SelectableText(
-                  url,
-                  style: const TextStyle(color: AppColors.primary),
                 ),
               ],
             ],
@@ -271,21 +307,111 @@ class _MediaResourcesScreenState extends State<MediaResourcesScreen> {
     );
   }
 
+  String _openLabel(String type) => switch (type) {
+    'video' => 'Play video',
+    'audio' || 'podcast' => 'Play audio',
+    'document' => 'Open document',
+    _ => 'Open resource',
+  };
+
+  void _openImage(String url, String title) {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.black,
+          appBar: AppBar(
+            backgroundColor: Colors.black,
+            foregroundColor: Colors.white,
+            title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+          ),
+          body: InteractiveViewer(
+            maxScale: 5,
+            child: Center(
+              child: Image.network(
+                url,
+                fit: BoxFit.contain,
+                errorBuilder: (_, _, _) => const _ImageUnavailable(dark: true),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   String _label(String type) => switch (type) {
-        'video' => 'Video',
-        'audio' => 'Audio',
-        'podcast' => 'Podcast',
-        'document' => 'Document',
-        'image' => 'Image',
-        _ => 'Resource',
-      };
+    'video' => 'Video',
+    'audio' => 'Audio',
+    'podcast' => 'Podcast',
+    'document' => 'Document',
+    'image' => 'Image',
+    _ => 'Resource',
+  };
 
   IconData _icon(String type) => switch (type) {
-        'video' => Icons.play_circle_outline,
-        'audio' => Icons.audiotrack_outlined,
-        'podcast' => Icons.podcasts_outlined,
-        'document' => Icons.description_outlined,
-        'image' => Icons.image_outlined,
-        _ => Icons.folder_open_outlined,
-      };
+    'video' => Icons.play_circle_outline,
+    'audio' => Icons.audiotrack_outlined,
+    'podcast' => Icons.podcasts_outlined,
+    'document' => Icons.description_outlined,
+    'image' => Icons.image_outlined,
+    _ => Icons.folder_open_outlined,
+  };
+}
+
+/// Square preview for a media item: the image itself, or the type icon.
+class _Thumbnail extends StatelessWidget {
+  const _Thumbnail({required this.url, required this.icon});
+
+  final String? url;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    final placeholder = Container(
+      width: 56,
+      height: 56,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Icon(icon, color: AppColors.primary),
+    );
+    final src = url;
+    if (src == null) return placeholder;
+
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: Image.network(
+        src,
+        width: 56,
+        height: 56,
+        fit: BoxFit.cover,
+        cacheWidth: 168,
+        excludeFromSemantics: true,
+        loadingBuilder: (context, child, progress) =>
+            progress == null ? child : placeholder,
+        errorBuilder: (_, _, _) => placeholder,
+      ),
+    );
+  }
+}
+
+class _ImageUnavailable extends StatelessWidget {
+  const _ImageUnavailable({this.dark = false});
+
+  final bool dark;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 160,
+      child: Center(
+        child: Text(
+          'The image could not be loaded.',
+          style: TextStyle(color: dark ? Colors.white70 : AppColors.textMuted),
+        ),
+      ),
+    );
+  }
 }
