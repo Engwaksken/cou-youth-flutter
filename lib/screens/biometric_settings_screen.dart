@@ -142,7 +142,7 @@ class _BiometricSettingsScreenState extends State<BiometricSettingsScreen> {
                   child: SwitchListTile.adaptive(
                     value: _enabled,
                     onChanged: !_available || _saving ? null : _setEnabled,
-                    activeColor: AppColors.primary,
+                    activeThumbColor: AppColors.primary,
                     secondary: const Icon(
                       Icons.fingerprint_rounded,
                       color: AppColors.primary,

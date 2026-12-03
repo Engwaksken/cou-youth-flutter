@@ -26,7 +26,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
       final reply = await widget.service.send(text);
       if (mounted) setState(() => _messages.add((user: false, text: reply)));
     } catch (e) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => _messages.add((
             user: false,
@@ -34,6 +34,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
                 'Our assistant is temporarily unavailable. Please try again later.',
           )),
         );
+      }
     } finally {
       if (mounted) setState(() => _sending = false);
     }

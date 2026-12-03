@@ -40,11 +40,16 @@ class PushNotificationService {
         return;
       }
 
+      // register()/onRegistered hand out a Firebase Installation ID for FCM's
+      // direct-send API. The platform sends pushes to FCM registration tokens,
+      // so keep using the token API until the server moves to direct-send.
+      // ignore: deprecated_member_use
       final token = await messaging.getToken();
       if (token != null && token.trim().isNotEmpty) {
         await _registerToken(platform, token);
       }
 
+      // ignore: deprecated_member_use
       _tokenSubscription = messaging.onTokenRefresh.listen((token) async {
         try {
           await _registerToken(platform, token);

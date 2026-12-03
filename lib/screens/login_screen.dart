@@ -9,6 +9,7 @@ import '../services/auth_service.dart';
 import '../widgets/brand_header.dart';
 import 'auth_recovery_screen.dart';
 import 'register_screen.dart';
+import 'two_factor_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({
@@ -51,11 +52,27 @@ class _LoginScreenState extends State<LoginScreen> {
     });
 
     try {
-      await widget.authService.login(
+      final response = await widget.authService.login(
         _emailController.text.trim(),
         _passwordController.text,
       );
-      if (mounted) widget.onSignedIn();
+      if (!mounted) return;
+
+      if (AuthService.requiresTwoFactor(response)) {
+        final verified = await Navigator.of(context).push<bool>(
+          MaterialPageRoute(
+            builder: (_) => TwoFactorScreen(
+              authService: widget.authService,
+              challenge: '${response['challenge']}',
+              channel: '${response['channel'] ?? 'sms'}',
+            ),
+          ),
+        );
+        if (verified == true && mounted) widget.onSignedIn();
+        return;
+      }
+
+      widget.onSignedIn();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
     } catch (_) {

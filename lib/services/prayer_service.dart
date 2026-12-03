@@ -30,8 +30,7 @@ class PrayerService {
       'subject': subject.trim(),
       'message': message.trim(),
       'visibility': visibility,
-      if (organisationUnitId != null)
-        'organisation_unit_id': organisationUnitId,
+      'organisation_unit_id': ?organisationUnitId,
     });
   }
 }

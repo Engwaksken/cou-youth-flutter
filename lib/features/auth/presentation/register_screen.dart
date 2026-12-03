@@ -48,11 +48,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       });
       if (mounted) setState(() => message = r['message']?.toString());
     } catch (_) {
-      if (mounted)
+      if (mounted) {
         setState(
           () => message =
               'Registration could not be completed. Please check your details and try again.',
         );
+      }
     } finally {
       if (mounted) setState(() => loading = false);
     }

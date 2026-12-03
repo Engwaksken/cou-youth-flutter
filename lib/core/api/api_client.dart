@@ -21,11 +21,9 @@ class ApiClient {
   ApiClient({
     required this.baseUrl,
     http.Client? client,
-    ConnectivityService? connectivity,
-    OfflineCacheService? cache,
-  })  : _client = client ?? http.Client(),
-        _connectivity = connectivity,
-        _cache = cache;
+    this._connectivity,
+    this._cache,
+  })  : _client = client ?? http.Client();
 
   /// Changes when the admin moves the API (see ApiEndpoint).
   String baseUrl;

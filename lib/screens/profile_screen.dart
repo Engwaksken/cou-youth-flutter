@@ -6,6 +6,7 @@ import '../core/localization/app_locale_controller.dart';
 import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/external_links.dart';
+import '../services/account_service.dart';
 import '../services/branding_service.dart';
 import '../widgets/youth_list_group.dart';
 import '../widgets/youth_screen_scaffold.dart';
@@ -13,6 +14,8 @@ import '../widgets/youth_states.dart';
 import 'accessibility_screen.dart';
 import 'biometric_settings_screen.dart';
 import 'certificates_screen.dart';
+import 'leader_tools_screen.dart';
+import 'my_progress_screen.dart';
 import 'edit_profile_screen.dart';
 import 'guardian_consent_screen.dart';
 import 'notification_preferences_screen.dart';
@@ -42,7 +45,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
-    _profileFuture = _signedIn ? ApiConfig.client.get('/me') : null;
+    _profileFuture = _signedIn ? _loadMe() : null;
+  }
+
+  Future<Map<String, dynamic>> _loadMe() async {
+    final response = await ApiConfig.client.get('/me');
+    AccountService.updateFrom(response);
+    return response;
   }
 
   void _open(Widget screen) {
@@ -75,7 +84,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<void> _refresh() async {
     if (!_signedIn) return;
-    setState(() => _profileFuture = ApiConfig.client.get('/me'));
+    setState(() => _profileFuture = _loadMe());
     await _profileFuture;
   }
 
@@ -96,27 +105,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
       context: context,
       showDragHandle: true,
       builder: (context) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.language),
-              title: Text(strings.text('language')),
-            ),
-            RadioListTile<String>(
-              value: 'en',
-              groupValue: current,
-              onChanged: (value) => Navigator.of(context).pop(value),
-              title: Text(strings.text('english')),
-            ),
-            RadioListTile<String>(
-              value: 'lg',
-              groupValue: current,
-              onChanged: (value) => Navigator.of(context).pop(value),
-              title: Text(strings.text('luganda')),
-            ),
-            const SizedBox(height: 8),
-          ],
+        child: RadioGroup<String>(
+          groupValue: current,
+          onChanged: (value) => Navigator.of(context).pop(value),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.language),
+                title: Text(strings.text('language')),
+              ),
+              RadioListTile<String>(
+                value: 'en',
+                title: Text(strings.text('english')),
+              ),
+              RadioListTile<String>(
+                value: 'lg',
+                title: Text(strings.text('luganda')),
+              ),
+              const SizedBox(height: 8),
+            ],
+          ),
         ),
       ),
     );
@@ -144,9 +153,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
       if (mounted) await _refresh();
     }
 
+    return ValueListenableBuilder<AccountInfo?>(
+      valueListenable: AccountService.current,
+      builder: (context, account, _) => _buildScaffold(context, strings, account, openGuardian),
+    );
+  }
+
+  Widget _buildScaffold(
+    BuildContext context,
+    AppStrings strings,
+    AccountInfo? account,
+    Future<void> Function() openGuardian,
+  ) {
     return YouthScreenScaffold(
       title: strings.text('profile'),
-      subtitle: 'Manage your youth account, preferences and participation.',
+      subtitle: 'Manage your account, preferences and participation.',
       leading: widget.onOpenDrawer == null
           ? null
           : IconButton(
@@ -172,19 +193,50 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   onTap: _openEditProfile,
                 ),
                 YouthListRow(
+                  icon: Icons.insights_outlined,
+                  title: 'My progress',
+                  subtitle: 'Profile, courses, certificates and involvement',
+                  onTap: () => _openSignedInOnly(const MyProgressScreen()),
+                ),
+                YouthListRow(
                   icon: Icons.workspace_premium_outlined,
                   title: strings.text('certificates'),
                   subtitle: 'Certificates from completed courses',
                   onTap: () => _openSignedInOnly(const CertificatesScreen()),
                 ),
-                YouthListRow(
-                  icon: Icons.family_restroom_outlined,
-                  title: 'Guardian consent',
-                  subtitle: 'For members under 18',
-                  onTap: openGuardian,
-                ),
+                // Staff accounts without a youth profile have no guardian to add.
+                if (account?.hasYouthProfile ?? true)
+                  YouthListRow(
+                    icon: Icons.family_restroom_outlined,
+                    title: 'Guardian consent',
+                    subtitle: 'For members under 18',
+                    onTap: openGuardian,
+                  ),
               ],
             ),
+            if (_signedIn && (account?.hasLeaderTools ?? false)) ...[
+              const SizedBox(height: 20),
+              const YouthSectionTitle('Leader tools'),
+              YouthListGroup(
+                children: [
+                  if (account!.canViewYouthProgress)
+                    YouthListRow(
+                      icon: Icons.groups_2_outlined,
+                      title: 'Youth progress',
+                      subtitle: 'Follow the young people in your churches',
+                      onTap: () => _open(const LeaderToolsScreen()),
+                    ),
+                  if (account.adminUrl != null)
+                    YouthListRow(
+                      icon: Icons.admin_panel_settings_outlined,
+                      title: 'Open full admin',
+                      subtitle: 'Content, events, courses, approvals and settings',
+                      trailing: const Icon(Icons.open_in_new_rounded, size: 18, color: AppColors.textMuted),
+                      onTap: () => openExternalUrl(context, account.adminUrl!),
+                    ),
+                ],
+              ),
+            ],
             const SizedBox(height: 20),
             const YouthSectionTitle('Preferences'),
             YouthListGroup(

@@ -1,5 +1,6 @@
 import 'package:cou_youth_mobile/core/api/api_client.dart';
 import 'package:cou_youth_mobile/core/auth/session_store.dart';
+import 'package:cou_youth_mobile/services/account_service.dart';
 
 class AuthService {
   AuthService(this.api, this.sessionStore);
@@ -18,8 +19,37 @@ class AuthService {
       'device_name': deviceName,
     });
 
+    // Admin and leader accounts confirm a one-time code first: the caller shows
+    // the code screen and finishes with [verifyTwoFactor].
+    if (requiresTwoFactor(response)) return response;
+
     await _persistToken(response['token']);
+    AccountService.updateFrom(response);
     return response;
+  }
+
+  /// Whether a login response is asking for a one-time code instead of signing in.
+  static bool requiresTwoFactor(Map<String, dynamic> response) =>
+      response['two_factor_required'] == true &&
+      '${response['challenge'] ?? ''}'.isNotEmpty;
+
+  /// Finishes an admin sign-in with the code sent by SMS or email.
+  Future<Map<String, dynamic>> verifyTwoFactor(
+    String challenge,
+    String code,
+  ) async {
+    final response = await api.post('/auth/two-factor/verify', {
+      'challenge': challenge,
+      'code': code.trim(),
+    });
+
+    await _persistToken(response['token']);
+    AccountService.updateFrom(response);
+    return response;
+  }
+
+  Future<void> resendTwoFactor(String challenge) async {
+    await api.post('/auth/two-factor/resend', {'challenge': challenge});
   }
 
   Future<Map<String, dynamic>> register({
@@ -41,8 +71,7 @@ class AuthService {
       'password': password,
       'password_confirmation': password,
       'date_of_birth': dateOfBirth,
-      if (organisationUnitId != null)
-        'organisation_unit_id': organisationUnitId,
+      'organisation_unit_id': ?organisationUnitId,
       if (schoolInstitution != null && schoolInstitution.trim().isNotEmpty)
         'school_institution': schoolInstitution.trim(),
       if (guardianName != null && guardianName.trim().isNotEmpty)
@@ -71,7 +100,9 @@ class AuthService {
   }
 
   Future<Map<String, dynamic>> me() async {
-    return api.get('/me');
+    final response = await api.get('/me');
+    AccountService.updateFrom(response);
+    return response;
   }
 
   Future<bool> restoreSession() async {
@@ -101,6 +132,7 @@ class AuthService {
       await api.post('/auth/logout', <String, dynamic>{});
     } finally {
       api.clearAuthToken();
+      AccountService.clear();
       await sessionStore.clear();
     }
   }
