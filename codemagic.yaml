@@ -1,0 +1,72 @@
+# Cloud builds on Codemagic (https://codemagic.io): builds the iOS app on a
+# Codemagic Mac and uploads it to App Store Connect / TestFlight, so no local Mac
+# is needed. Set-up steps are in RELEASE.md ("iOS without a Mac").
+#
+# Builds start only when you press "Start new build" in Codemagic (no triggers).
+
+workflows:
+  ios-testflight:
+    name: iOS → TestFlight
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+
+    # App Store Connect API key added in Codemagic: Team settings → Team
+    # integrations → Developer Portal. It must be named exactly "codemagic".
+    integrations:
+      app_store_connect: codemagic
+
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      # Codemagic creates or fetches the distribution certificate and the App
+      # Store provisioning profile for this bundle ID with the API key above.
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: org.churchofuganda.youth
+      # Environment variable group "firebase" holding GOOGLE_SERVICE_INFO_PLIST:
+      # the base64 of GoogleService-Info.plist (git-ignored, so never in the repo).
+      groups:
+        - firebase
+
+    scripts:
+      - name: Firebase config for iOS
+        script: |
+          if [ -n "$GOOGLE_SERVICE_INFO_PLIST" ]; then
+            echo "$GOOGLE_SERVICE_INFO_PLIST" | base64 --decode > ios/Runner/GoogleService-Info.plist
+            echo "Wrote ios/Runner/GoogleService-Info.plist"
+          else
+            echo "WARNING: GOOGLE_SERVICE_INFO_PLIST is not set. The app builds and runs,"
+            echo "but push notifications will not work on iOS."
+          fi
+
+      - name: Get packages
+        script: flutter pub get
+
+      - name: Tests
+        script: flutter test
+
+      - name: Use signing profiles
+        script: xcode-project use-profiles
+
+      # Version name comes from pubspec.yaml; the build number is Codemagic's
+      # build counter, so every upload is higher than the one before.
+      - name: Build IPA
+        script: |
+          flutter build ipa --release \
+            --build-number="$BUILD_NUMBER" \
+            --export-options-plist=/Users/builder/export_options.plist \
+            --obfuscate --split-debug-info=build/symbols
+
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - build/symbols/**
+      - /tmp/xcodebuild_logs/*.log
+
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Goes to TestFlight for testing. Submit for App Store review yourself in
+        # App Store Connect once the TestFlight build looks right.
+        submit_to_testflight: true
+        submit_to_app_store: false
