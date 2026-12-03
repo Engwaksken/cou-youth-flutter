@@ -143,7 +143,7 @@ class _OfflineRequiredScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     const Text(
-                      'Turn on mobile data or connect to Wi-Fi to continue using the COU Youth app.',
+                      'Turn on mobile data or connect to Wi-Fi to continue using the app.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14.5,

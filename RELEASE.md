@@ -19,6 +19,25 @@ Remaining steps outside the codebase:
 
 ---
 
+## Before every build: sync the logo and app icon
+
+The app icon and start-screen logo come from the system logo and favicon uploaded in
+Admin > Settings > Appearance on the platform. Launcher icons are compiled into the
+app, so refresh them before each store build:
+
+```
+dart run tool/sync_brand_assets.dart
+```
+
+It reads `/branding`, downloads the app icon (the favicon when it is at least 192 px,
+otherwise the logo) and the logo, writes `assets/branding/`, and regenerates the
+Android and iOS launcher icons. Use `--api <url>` for another server. Upload PNGs of
+at least 1024×1024 for sharp icons; SVG uploads cannot be converted. Commit the
+changed images. The app's name, short name and tagline come from the platform at
+run time and need no rebuild.
+
+---
+
 ## Android — Google Play
 
 ### 1. Create the upload keystore (once, keep it safe and backed up)

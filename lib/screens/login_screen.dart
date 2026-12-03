@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../services/branding_service.dart';
+
 import '../core/api/api_client.dart';
 import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
@@ -109,10 +111,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   const Center(
-                    child: BrandHeader(
-                      compact: true,
-                      showTagline: false,
-                    ),
+                    child: BrandHeader(compact: true, showTagline: false),
                   ),
                   const SizedBox(height: 18),
                   Card(
@@ -128,19 +127,17 @@ class _LoginScreenState extends State<LoginScreen> {
                             Text(
                               'Welcome back',
                               textAlign: TextAlign.center,
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .headlineSmall
+                              style: Theme.of(context).textTheme.headlineSmall
                                   ?.copyWith(
                                     color: AppColors.textPrimary,
                                     fontWeight: FontWeight.w800,
                                   ),
                             ),
                             const SizedBox(height: 6),
-                            const Text(
-                              'Sign in to your COU Youth account.',
+                            Text(
+                              'Sign in to your ${BrandingService.current.value.shortName} account.',
                               textAlign: TextAlign.center,
-                              style: TextStyle(
+                              style: const TextStyle(
                                 color: AppColors.textSecondary,
                                 fontSize: 13.5,
                               ),
@@ -255,10 +252,8 @@ class _LoginScreenState extends State<LoginScreen> {
                                     horizontal: 10,
                                   ),
                                   child: Text(
-                                    'New to COU Youth?',
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall
+                                    'New to ${BrandingService.current.value.shortName}?',
+                                    style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(
                                           color: AppColors.textSecondary,
                                           fontWeight: FontWeight.w600,
@@ -273,7 +268,9 @@ class _LoginScreenState extends State<LoginScreen> {
                               height: 50,
                               child: OutlinedButton.icon(
                                 onPressed: _loading ? null : _openRegister,
-                                icon: const Icon(Icons.person_add_alt_1_rounded),
+                                icon: const Icon(
+                                  Icons.person_add_alt_1_rounded,
+                                ),
                                 label: Text(
                                   strings.text('create_youth_account'),
                                   textAlign: TextAlign.center,

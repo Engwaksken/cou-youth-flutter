@@ -2,6 +2,8 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../services/branding_service.dart';
+
 import '../core/api/api_config.dart';
 import '../core/auth/session_store.dart';
 import '../core/theme/app_colors.dart';
@@ -43,9 +45,12 @@ class _AuthGateState extends State<AuthGate> {
     final biometricEnabled = await _biometrics.isEnabled();
     final savedToken = await _authService.sessionStore.readToken();
 
-    if (biometricEnabled && savedToken != null && savedToken.trim().isNotEmpty) {
+    if (biometricEnabled &&
+        savedToken != null &&
+        savedToken.trim().isNotEmpty) {
       final unlocked = await _biometrics.authenticate(
-        reason: 'Use your fingerprint or biometrics to sign in to COU Youth.',
+        reason:
+            'Use your fingerprint or biometrics to sign in to ${BrandingService.current.value.shortName}.',
       );
       if (!unlocked) {
         ApiConfig.client.clearAuthToken();
@@ -157,10 +162,10 @@ class _AppSplash extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: 14),
-                  const Text(
-                    'COU Youth Platform',
+                  Text(
+                    BrandingService.current.value.shortName,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
+                    style: const TextStyle(
                       color: AppColors.textPrimary,
                       fontSize: 22,
                       height: 1.2,
