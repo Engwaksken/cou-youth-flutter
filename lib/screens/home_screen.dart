@@ -73,7 +73,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return ValueListenableBuilder<BrandingData>(
       valueListenable: BrandingService.current,
       builder: (context, brand, _) => YouthScreenScaffold(
-        title: brand.shortName,
+        title: brand.appName,
         subtitle: 'Faith • Community • Opportunity',
         leading: widget.onOpenDrawer == null
             ? null

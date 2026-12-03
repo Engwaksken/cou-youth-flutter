@@ -83,7 +83,7 @@ class YouthAppDrawer extends StatelessWidget {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  '${user['name'] ?? brand.shortName}',
+                                  '${user['name'] ?? brand.appName}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(

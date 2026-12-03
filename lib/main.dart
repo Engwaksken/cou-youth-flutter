@@ -38,8 +38,8 @@ class CouYouthApp extends StatelessWidget {
             builder: (context, _, _) {
               return MaterialApp(
                 debugShowCheckedModeBanner: false,
-                // Follows the system name set in Admin > Settings.
-                title: BrandingService.current.value.name,
+                // The app's own name (see BrandingData.appName).
+                title: BrandingService.current.value.appName,
                 theme: buildYouthTheme(accessibility),
                 locale: const Locale('en'),
                 supportedLocales: const [Locale('en')],

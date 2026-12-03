@@ -135,7 +135,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              'Sign in to your ${BrandingService.current.value.shortName} account.',
+                              'Sign in to your ${BrandingService.current.value.appName} account.',
                               textAlign: TextAlign.center,
                               style: const TextStyle(
                                 color: AppColors.textSecondary,
@@ -252,7 +252,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                     horizontal: 10,
                                   ),
                                   child: Text(
-                                    'New to ${BrandingService.current.value.shortName}?',
+                                    'New to ${BrandingService.current.value.appName}?',
                                     style: Theme.of(context).textTheme.bodySmall
                                         ?.copyWith(
                                           color: AppColors.textSecondary,
