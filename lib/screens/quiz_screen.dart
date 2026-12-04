@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/api/api_client.dart';
@@ -24,10 +26,53 @@ class _QuizScreenState extends State<QuizScreen> {
   final Map<String, dynamic> answers = {};
   Map<String, dynamic>? result;
 
+  /// Final exams with a time limit count down and hand in by themselves.
+  Timer? _timer;
+  int? _secondsLeft;
+
+  bool get _isExam => data?['kind'] == 'exam';
+
   @override
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _startTimer(dynamic seconds) {
+    _timer?.cancel();
+    final left = seconds is int ? seconds : int.tryParse('${seconds ?? ''}');
+    if (left == null || data?['can_submit'] == false) {
+      _secondsLeft = null;
+      return;
+    }
+    _secondsLeft = left;
+    if (left <= 0) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _submit(auto: true));
+      return;
+    }
+    _timer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return timer.cancel();
+      final next = (_secondsLeft ?? 0) - 1;
+      setState(() => _secondsLeft = next);
+      if (next <= 0) {
+        timer.cancel();
+        _submit(auto: true);
+      }
+    });
+  }
+
+  String _clock(int seconds) {
+    final s = seconds < 0 ? 0 : seconds;
+    final h = s ~/ 3600;
+    final m = (s % 3600) ~/ 60;
+    final sec = (s % 60).toString().padLeft(2, '0');
+    return h > 0 ? '$h:${m.toString().padLeft(2, '0')}:$sec' : '$m:$sec';
   }
 
   Future<void> _load() async {
@@ -43,18 +88,31 @@ class _QuizScreenState extends State<QuizScreen> {
         data = value;
         loading = false;
       });
+      if (_isExam) _startTimer(value['seconds_left']);
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        error = e.toString();
+        // A locked exam says why, e.g. "opens once you have completed every lesson".
+        error = e is ApiException ? e.message : '';
         loading = false;
       });
     }
   }
 
-  Future<void> _submit() async {
+  Future<void> _submit({bool auto = false}) async {
     if (submitting) return;
-    setState(() => submitting = true);
+    _timer?.cancel();
+    if (auto && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Time is up. Your exam is being handed in.'),
+        ),
+      );
+    }
+    setState(() {
+      submitting = true;
+      _secondsLeft = null;
+    });
 
     try {
       final value = await widget.service.submit(widget.quizId, answers);
@@ -67,8 +125,21 @@ class _QuizScreenState extends State<QuizScreen> {
         SnackBar(content: Text('${value['message'] ?? 'Quiz submitted.'}')),
       );
       // Refresh the best score and attempts left.
-      final fresh = await widget.service.show(widget.quizId);
-      if (mounted) setState(() => data = fresh);
+      // Opening an exam starts its clock, so don't reopen it just to refresh.
+      if (_isExam) {
+        if (mounted) {
+          setState(
+            () => data = {...?data, 'can_submit': false, 'seconds_left': null},
+          );
+        }
+        return;
+      }
+      try {
+        final fresh = await widget.service.show(widget.quizId);
+        if (mounted) setState(() => data = fresh);
+      } catch (_) {
+        // An exam with no attempts left can no longer be opened.
+      }
     } on ApiException catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(
@@ -109,8 +180,10 @@ class _QuizScreenState extends State<QuizScreen> {
 
     if (error != null) {
       return YouthErrorState(
-        title: 'Quiz could not be loaded',
-        message: 'Please check your connection and try again.',
+        title: 'Quiz could not be opened',
+        message: error!.isNotEmpty
+            ? error!
+            : 'Please check your connection and try again.',
         onRetry: _load,
       );
     }
@@ -138,6 +211,55 @@ class _QuizScreenState extends State<QuizScreen> {
           _ResultCard(result: lastResult, passMark: passMark),
           const SizedBox(height: 14),
         ],
+        if (_secondsLeft != null) ...[
+          Semantics(
+            liveRegion: _secondsLeft! % 60 == 0,
+            label: 'Time left ${_clock(_secondsLeft!)}',
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              decoration: BoxDecoration(
+                color: _secondsLeft! <= 60
+                    ? Theme.of(context).colorScheme.errorContainer
+                    : AppColors.primary,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.timer_outlined,
+                    color: _secondsLeft! <= 60
+                        ? Theme.of(context).colorScheme.onErrorContainer
+                        : Colors.white,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Time left',
+                      style: TextStyle(
+                        color: _secondsLeft! <= 60
+                            ? Theme.of(context).colorScheme.onErrorContainer
+                            : Colors.white,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    _clock(_secondsLeft!),
+                    style: TextStyle(
+                      color: _secondsLeft! <= 60
+                          ? Theme.of(context).colorScheme.onErrorContainer
+                          : Colors.white,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 20,
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -146,11 +268,15 @@ class _QuizScreenState extends State<QuizScreen> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.quiz_outlined, color: AppColors.primary),
+              Icon(
+                _isExam ? Icons.school_outlined : Icons.quiz_outlined,
+                color: AppColors.primary,
+              ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   [
+                    if (_isExam) 'Final exam',
                     '${questions.length} ${questions.length == 1 ? 'question' : 'questions'}',
                     if (passMark != null) 'pass mark $passMark%',
                     if (best != null) 'best $best%',
@@ -197,15 +323,31 @@ class _QuizScreenState extends State<QuizScreen> {
                 : const Icon(Icons.send_rounded),
             label: Text(
               !canSubmit
-                  ? 'Quiz closed'
+                  ? (_isExam ? 'Exam closed' : 'Quiz closed')
                   : (submitting
                         ? 'Submitting…'
                         : (lastResult != null
                               ? 'Submit again'
-                              : 'Submit quiz')),
+                              : (_isExam ? 'Submit exam' : 'Submit quiz'))),
             ),
           ),
         ),
+        if (_isExam && lastResult != null && lastResult['passed'] != true) ...[
+          const SizedBox(height: 10),
+          OutlinedButton.icon(
+            onPressed: submitting
+                ? null
+                : () {
+                    setState(() {
+                      answers.clear();
+                      result = null;
+                    });
+                    _load();
+                  },
+            icon: const Icon(Icons.replay_rounded),
+            label: const Text('Take the exam again'),
+          ),
+        ],
       ],
     );
   }

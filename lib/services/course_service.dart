@@ -46,6 +46,23 @@ class CourseService {
   Future<Map<String, dynamic>> completeLesson(int id) async {
     return api.post('/lessons/$id/complete', <String, dynamic>{});
   }
+
+  /// Hands in a lesson assignment: a written answer and/or a photo.
+  Future<Map<String, dynamic>> submitAssignment(
+    int lessonId, {
+    String? body,
+    List<int>? fileBytes,
+    String? fileName,
+  }) {
+    final text = body?.trim() ?? '';
+    return api.postMultipart(
+      '/lessons/$lessonId/assignment',
+      {if (text.isNotEmpty) 'body': text},
+      fileField: fileBytes == null ? null : 'file',
+      fileBytes: fileBytes,
+      fileName: fileName,
+    );
+  }
 }
 
 /// Small helpers for reading course JSON.

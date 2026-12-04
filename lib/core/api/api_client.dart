@@ -23,7 +23,7 @@ class ApiClient {
     http.Client? client,
     this._connectivity,
     this._cache,
-  })  : _client = client ?? http.Client();
+  }) : _client = client ?? http.Client();
 
   /// Changes when the admin moves the API (see ApiEndpoint).
   String baseUrl;
@@ -34,11 +34,11 @@ class ApiClient {
   String? authToken;
 
   Map<String, String> get _headers => {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        if (authToken != null && authToken!.trim().isNotEmpty)
-          'Authorization': 'Bearer ${authToken!.trim()}',
-      };
+    'Accept': 'application/json',
+    'Content-Type': 'application/json',
+    if (authToken != null && authToken!.trim().isNotEmpty)
+      'Authorization': 'Bearer ${authToken!.trim()}',
+  };
 
   String _buildUrl(String path) {
     final cleanBaseUrl = baseUrl.endsWith('/')
@@ -136,11 +136,53 @@ class ApiClient {
     request.headers.addAll(_headers);
     if (body != null) request.body = jsonEncode(body);
 
-    final streamedResponse = await _client.send(request).timeout(
-          const Duration(seconds: 30),
-        );
+    final streamedResponse = await _client
+        .send(request)
+        .timeout(const Duration(seconds: 30));
     final response = await http.Response.fromStream(streamedResponse);
     return _decode(response);
+  }
+
+  /// Sends form fields and, optionally, one file (e.g. an assignment photo).
+  Future<Map<String, dynamic>> postMultipart(
+    String path,
+    Map<String, String> fields, {
+    String? fileField,
+    List<int>? fileBytes,
+    String? fileName,
+  }) async {
+    await _requireOnline();
+    final request = http.MultipartRequest('POST', Uri.parse(_buildUrl(path)))
+      ..headers.addAll({
+        'Accept': 'application/json',
+        if (authToken != null && authToken!.trim().isNotEmpty)
+          'Authorization': 'Bearer ${authToken!.trim()}',
+      })
+      ..fields.addAll(fields);
+    if (fileField != null && fileBytes != null) {
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          fileField,
+          fileBytes,
+          filename: fileName ?? 'upload',
+        ),
+      );
+    }
+
+    try {
+      final streamed = await _client
+          .send(request)
+          .timeout(const Duration(seconds: 90));
+      return _decode(await http.Response.fromStream(streamed));
+    } on TimeoutException {
+      throw const ApiException(
+        'The upload timed out. Check your internet connection and try again.',
+      );
+    } on http.ClientException {
+      throw const ApiException(
+        'No internet connection is available. Connect to mobile data or Wi-Fi.',
+      );
+    }
   }
 
   Future<void> _requireOnline() async {

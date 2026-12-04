@@ -178,6 +178,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final age = '${course['age_category'] ?? 'all'}'.replaceAll('_', ' ');
     final lessons = CourseJson.list(course['lessons']);
     final quizzes = CourseJson.list(course['quizzes']);
+    final exams = CourseJson.list(course['exams']);
     final enrolled = CourseJson.isEnrolled(course);
     final completed = CourseJson.isCompleted(course);
     final progress = CourseJson.progress(course);
@@ -188,6 +189,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final period = '${course['period_label'] ?? ''}';
     final passMark = CourseJson.asInt(course['pass_mark']) ?? 70;
     final nextIndex = lessons.indexWhere((l) => l['is_completed'] != true);
+    final hasExam = summary?['has_exam'] == true || exams.isNotEmpty;
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
@@ -321,7 +323,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                     Text(
                       [
                         '${summary['lessons_done'] ?? 0} of ${summary['lessons_total'] ?? lessons.length} lessons done',
-                        if (summary['score'] != null)
+                        if (hasExam && summary['exam_score'] != null)
+                          'exam score ${summary['exam_score']}%'
+                        else if (!hasExam && summary['score'] != null)
                           'quiz score ${summary['score']}%',
                       ].join(' · '),
                       style: const TextStyle(color: AppColors.textSecondary),
@@ -332,8 +336,9 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                       const SizedBox(height: 10),
                       _Notice(
                         icon: Icons.quiz_outlined,
-                        text:
-                            'All lessons done. Reach $passMark% in the quizzes to get your certificate.',
+                        text: hasExam
+                            ? 'All lessons done. The final exam is open: pass it with $passMark% to get your certificate.'
+                            : 'All lessons done. Reach $passMark% in the quizzes to get your certificate.',
                       ),
                     ],
                   ],
@@ -406,6 +411,26 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
             if (index != lessons.length - 1) const SizedBox(height: 8),
           ],
         ],
+        if (enrolled && exams.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          Text(
+            'Final exam',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (final exam in exams)
+            _ExamTile(
+              exam: exam,
+              passMark: passMark,
+              onOpen: () {
+                final id = CourseJson.asInt(exam['id']);
+                if (id != null) _openQuiz(id);
+              },
+            ),
+        ],
         if (enrolled && quizzes.isNotEmpty) ...[
           const SizedBox(height: 22),
           Text(
@@ -441,6 +466,57 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
   }
 }
 
+class _ExamTile extends StatelessWidget {
+  const _ExamTile({
+    required this.exam,
+    required this.passMark,
+    required this.onOpen,
+  });
+
+  final Map<String, dynamic> exam;
+  final int passMark;
+  final VoidCallback onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final unlocked = exam['unlocked'] == true;
+    final best = CourseJson.asInt(exam['best_percentage']);
+    final count = CourseJson.asInt(exam['questions_count']) ?? 0;
+    final limit = '${exam['time_limit_label'] ?? ''}';
+    final passed = best != null && best >= passMark;
+
+    return Card(
+      color: unlocked ? AppColors.primaryFaint : null,
+      child: ListTile(
+        onTap: unlocked ? onOpen : null,
+        leading: Icon(
+          unlocked ? Icons.school_outlined : Icons.lock_outline,
+          color: unlocked ? AppColors.primary : AppColors.textMuted,
+        ),
+        title: Text(
+          '${exam['title'] ?? 'Final exam'}',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+        subtitle: Text(
+          unlocked
+              ? [
+                  '$count ${count == 1 ? 'question' : 'questions'}',
+                  if (limit.isNotEmpty && limit != 'null') limit,
+                  'pass mark $passMark%',
+                  if (best != null) 'best $best%',
+                ].join(' · ')
+              : 'Opens once you have completed every lesson.',
+        ),
+        trailing: unlocked
+            ? (passed
+                  ? const Icon(Icons.verified, color: AppColors.success)
+                  : const Icon(Icons.chevron_right_rounded))
+            : null,
+      ),
+    );
+  }
+}
+
 class _LessonTile extends StatelessWidget {
   const _LessonTile({
     required this.index,
@@ -460,6 +536,7 @@ class _LessonTile extends StatelessWidget {
     final locked = !enrolled || lesson['locked'] == true;
     final duration = '${lesson['duration_label'] ?? ''}';
     final hasQuiz = lesson['quiz'] is Map;
+    final hasAssignment = lesson['assignment'] is Map;
 
     return Card(
       child: ListTile(
@@ -478,12 +555,13 @@ class _LessonTile extends StatelessWidget {
             fontWeight: FontWeight.w700,
           ),
         ),
-        subtitle: duration.isEmpty && !hasQuiz
+        subtitle: duration.isEmpty && !hasQuiz && !hasAssignment
             ? null
             : Text(
                 [
                   if (duration.isNotEmpty) duration,
                   if (hasQuiz) 'Quiz',
+                  if (hasAssignment) 'Assignment',
                 ].join(' · '),
               ),
         trailing: Icon(

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../core/api/api_client.dart';
 import '../core/theme/app_colors.dart';
+import '../core/utils/external_links.dart';
 import '../services/donation_checkout_service.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
@@ -58,6 +59,39 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
     _phone.dispose();
     super.dispose();
   }
+
+  /// Providers that send a payment prompt to the giver's phone.
+  static const _phoneProviders = {
+    'mtn_momo',
+    'mtn',
+    'mtn_mobile_money',
+    'airtel_money',
+    'airtel',
+    'airtel_momo',
+    'iotec',
+    'iotec_pay',
+    'mobile_money',
+  };
+
+  /// The platform's smallest gift.
+  static const _minimumAmount = 100;
+
+  Map<String, dynamic> get _selectedGateway => _gateways.firstWhere(
+    (gateway) => _asInt(gateway['id']) == _gatewayId,
+    orElse: () => const <String, dynamic>{},
+  );
+
+  /// Gifts are made in the selected payment method's currency.
+  String get _currency {
+    final currency = '${_selectedGateway['currency'] ?? ''}'
+        .trim()
+        .toUpperCase();
+    return currency.length == 3 ? currency : 'UGX';
+  }
+
+  bool get _needsPhone => _phoneProviders.contains(
+    '${_selectedGateway['provider'] ?? ''}'.toLowerCase(),
+  );
 
   int? _asInt(dynamic value) {
     if (value is int) return value;
@@ -132,7 +166,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
       return;
     }
 
-    final amount = double.tryParse(_amount.text.trim());
+    final amount = double.tryParse(_amount.text.trim().replaceAll(',', ''));
     if (amount == null || amount <= 0) return;
 
     setState(() {
@@ -149,6 +183,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
         campaignId: _campaignId,
         gatewayId: _gatewayId!,
         amount: amount,
+        currency: _currency,
         name: _anonymous ? null : _name.text,
         email: _anonymous ? null : _email.text,
         phone: _phone.text,
@@ -163,16 +198,26 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
       final donationId = _asInt(donation['id']);
       final status = donation['status']?.toString() ?? 'pending';
 
+      // Card and web gateways finish the payment on their own page.
+      final checkoutUrl = '${payment['checkout_url'] ?? ''}'.trim();
+
       setState(() {
         _activeDonationId = donationId;
         _paymentStatus = status;
-        _paymentMessage =
-            payment['message']?.toString() ??
-            response['message']?.toString() ??
-            _messageForStatus(status);
+        _paymentMessage = checkoutUrl.isNotEmpty
+            ? 'Finish the payment on the page that opened, then come back and tap Refresh status.'
+            : payment['message']?.toString() ??
+                  response['message']?.toString() ??
+                  _messageForStatus(status);
       });
 
-      if (donationId != null) {
+      if (checkoutUrl.startsWith('https://') ||
+          checkoutUrl.startsWith('http://')) {
+        await openExternalUrl(context, checkoutUrl);
+        return;
+      }
+
+      if (donationId != null && !_isFinalStatus(status)) {
         await _pollPaymentStatus(donationId);
       }
     } on ApiException catch (e) {
@@ -219,7 +264,10 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
         setState(() {
           _paymentStatus = status;
           _receiptNumber = receipt;
-          _paymentMessage = _messageForStatus(status);
+          // Keep the server's wording (e.g. for test payments) once final.
+          if (!_isFinalStatus(status) || _paymentMessage == null) {
+            _paymentMessage = _messageForStatus(status);
+          }
         });
 
         if (_isFinalStatus(status)) break;
@@ -315,6 +363,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
 
   bool _isSuccessful(String? status) {
     return const {
+      'test_successful',
       'successful',
       'paid',
       'completed',
@@ -323,6 +372,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
 
   bool _isFinalStatus(String status) {
     return const {
+      'test_successful',
       'successful',
       'paid',
       'completed',
@@ -335,6 +385,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
 
   String _messageForStatus(String status) {
     switch (status.toLowerCase()) {
+      case 'test_successful':
+        return 'Test payment succeeded. No money was taken.';
       case 'successful':
       case 'paid':
       case 'completed':
@@ -424,6 +476,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
           final name = gateway['name']?.toString().trim();
           final provider = gateway['provider']?.toString().trim();
           final currency = gateway['currency']?.toString().trim();
+          final testMode =
+              gateway['is_test_mode'] == true || gateway['is_test_mode'] == 1;
 
           return Padding(
             padding: const EdgeInsets.only(bottom: 10),
@@ -489,6 +543,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                                     provider.replaceAll('_', ' '),
                                   if (currency != null && currency.isNotEmpty)
                                     currency,
+                                  if (testMode) 'Test',
                                 ].join(' • '),
                                 style: const TextStyle(
                                   color: AppColors.textSecondary,
@@ -692,15 +747,20 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           labelText: 'Amount',
-                          prefixText: 'UGX ',
-                          prefixIcon: Icon(Icons.payments_outlined),
+                          prefixText: '$_currency ',
+                          prefixIcon: const Icon(Icons.payments_outlined),
                         ),
                         validator: (value) {
-                          final amount = double.tryParse(value?.trim() ?? '');
+                          final amount = double.tryParse(
+                            (value ?? '').trim().replaceAll(',', ''),
+                          );
                           if (amount == null || amount <= 0) {
                             return 'Enter a valid donation amount.';
+                          }
+                          if (amount < _minimumAmount) {
+                            return 'The smallest gift is $_currency $_minimumAmount.';
                           }
                           return null;
                         },
@@ -709,13 +769,16 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                       TextFormField(
                         controller: _phone,
                         keyboardType: TextInputType.phone,
-                        decoration: const InputDecoration(
-                          labelText: 'Phone number',
+                        decoration: InputDecoration(
+                          labelText: _needsPhone
+                              ? 'Mobile money number'
+                              : 'Phone number (optional)',
                           hintText: '07XXXXXXXX',
-                          prefixIcon: Icon(Icons.phone_outlined),
+                          prefixIcon: const Icon(Icons.phone_outlined),
                         ),
-                        validator: (value) => (value ?? '').trim().isEmpty
-                            ? 'Enter the phone number for payment.'
+                        validator: (value) =>
+                            _needsPhone && (value ?? '').trim().isEmpty
+                            ? 'Enter the mobile money number that will approve the payment.'
                             : null,
                       ),
                       const SizedBox(height: 8),

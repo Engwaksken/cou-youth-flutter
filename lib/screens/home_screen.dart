@@ -5,6 +5,7 @@ import '../core/api/api_config.dart';
 import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../services/branding_service.dart';
+import '../services/daily_verse_service.dart';
 import '../widgets/youth_app_icon.dart';
 import '../widgets/youth_list_group.dart';
 import '../widgets/youth_screen_scaffold.dart';
@@ -24,6 +25,9 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   String? _firstName;
 
+  /// Null until loaded or when the platform can't be reached (built-in verse shows).
+  DailyVerseResult? _verse;
+
   bool get _signedIn =>
       ApiConfig.client.authToken != null &&
       ApiConfig.client.authToken!.trim().isNotEmpty;
@@ -32,6 +36,16 @@ class _HomeScreenState extends State<HomeScreen> {
   void initState() {
     super.initState();
     _loadMemberName();
+    _loadVerse();
+  }
+
+  Future<void> _loadVerse() async {
+    try {
+      final result = await DailyVerseService(ApiConfig.client).today();
+      if (mounted) setState(() => _verse = result);
+    } catch (_) {
+      // Offline or an older server: the built-in verse shows.
+    }
   }
 
   Future<void> _loadMemberName() async {
@@ -103,7 +117,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
-            _WelcomePanel(firstName: _firstName),
+            _WelcomePanel(firstName: _firstName, verse: _verse),
             const SizedBox(height: 20),
             const YouthSectionTitle('Quick access'),
             Card(
@@ -131,9 +145,10 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _WelcomePanel extends StatelessWidget {
-  const _WelcomePanel({this.firstName});
+  const _WelcomePanel({this.firstName, this.verse});
 
   final String? firstName;
+  final DailyVerseResult? verse;
 
   static const _verses = <({String text, String reference})>[
     (
@@ -177,7 +192,14 @@ class _WelcomePanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final verse = _todayVerse;
+    // The admins' verse; hidden when they turn it off; built-in when offline.
+    final result = this.verse;
+    final showVerse = result == null || result.enabled;
+    final fallback = _todayVerse;
+    final verse = result?.verse != null
+        ? (text: result!.verse!.text, reference: result.verse!.reference)
+        : fallback;
+    final translation = result?.verse?.translation ?? '';
     final name = firstName?.trim();
     final welcome = name == null || name.isEmpty ? 'Welcome' : 'Welcome, $name';
 
@@ -246,34 +268,39 @@ class _WelcomePanel extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Daily Bible Verse',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: .3,
+                      if (showVerse) ...[
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Daily Bible Verse',
+                          style: TextStyle(
+                            color: AppColors.primary,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: .3,
+                          ),
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '“${verse.text}”',
-                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                          color: AppColors.textSecondary,
-                          height: 1.5,
-                          fontStyle: FontStyle.italic,
+                        const SizedBox(height: 4),
+                        Text(
+                          '“${verse.text}”',
+                          style: Theme.of(context).textTheme.bodyMedium
+                              ?.copyWith(
+                                color: AppColors.textSecondary,
+                                height: 1.5,
+                                fontStyle: FontStyle.italic,
+                              ),
                         ),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        verse.reference,
-                        style: const TextStyle(
-                          color: AppColors.textPrimary,
-                          fontSize: 12.5,
-                          fontWeight: FontWeight.w800,
+                        const SizedBox(height: 5),
+                        Text(
+                          translation.isEmpty
+                              ? verse.reference
+                              : '${verse.reference} · $translation',
+                          style: const TextStyle(
+                            color: AppColors.textPrimary,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                          ),
                         ),
-                      ),
+                      ],
                     ],
                   ),
                 ),

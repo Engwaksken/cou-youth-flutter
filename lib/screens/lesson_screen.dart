@@ -6,12 +6,14 @@ import '../core/theme/app_colors.dart';
 import '../core/utils/external_links.dart';
 import '../services/course_service.dart';
 import '../services/quiz_service.dart';
+import '../widgets/lesson_assignment_card.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import 'quiz_screen.dart';
 
 /// One lesson of an enrolled course, laid out in the recommended structure:
 /// introduction, objectives, teaching, video, Bible references, activity,
-/// reflection questions, memory verse, closing prayer, then the lesson quiz.
+/// reflection questions, memory verse, closing prayer, then the lesson quiz
+/// and the assignment.
 class LessonScreen extends StatefulWidget {
   const LessonScreen({
     super.key,
@@ -101,6 +103,10 @@ class _LessonScreenState extends State<LessonScreen> {
     final quiz = lesson['quiz'] is Map
         ? Map<String, dynamic>.from(lesson['quiz'] as Map)
         : null;
+    final assignment = lesson['assignment'] is Map
+        ? Map<String, dynamic>.from(lesson['assignment'] as Map)
+        : null;
+    final lessonId = CourseJson.asInt(lesson['id']);
 
     // Teaching sections come before the video, the rest after it.
     const beforeMedia = {'introduction', 'objectives', 'body'};
@@ -209,6 +215,22 @@ class _LessonScreenState extends State<LessonScreen> {
                   if (id != null) _openQuiz(id);
                 },
               ),
+            ),
+          ],
+          if (assignment != null && lessonId != null) ...[
+            const SizedBox(height: 8),
+            LessonAssignmentCard(
+              key: ValueKey('assignment-$lessonId'),
+              lessonId: lessonId,
+              assignment: assignment,
+              service: widget.service,
+              canSubmit: _courseOpen,
+              onSubmitted: (submission) => setState(() {
+                _lessons[_index] = {
+                  ..._lesson,
+                  'assignment': {...assignment, 'submission': submission},
+                };
+              }),
             ),
           ],
           const SizedBox(height: 18),
