@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
 
+import '../core/api/api_client.dart';
 import '../core/theme/app_colors.dart';
 import '../services/quiz_service.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
 
 class QuizScreen extends StatefulWidget {
-  const QuizScreen({
-    super.key,
-    required this.quizId,
-    required this.service,
-  });
+  const QuizScreen({super.key, required this.quizId, required this.service});
 
   final int quizId;
   final QuizService service;
@@ -25,6 +22,7 @@ class _QuizScreenState extends State<QuizScreen> {
   bool loading = true;
   bool submitting = false;
   final Map<String, dynamic> answers = {};
+  Map<String, dynamic>? result;
 
   @override
   void initState() {
@@ -61,9 +59,21 @@ class _QuizScreenState extends State<QuizScreen> {
     try {
       final value = await widget.service.submit(widget.quizId, answers);
       if (!mounted) return;
+      final attempt = value['attempt'] is Map
+          ? Map<String, dynamic>.from(value['attempt'] as Map)
+          : <String, dynamic>{};
+      setState(() => result = {...attempt, 'message': value['message']});
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('${value['message'] ?? 'Quiz submitted.'}')),
       );
+      // Refresh the best score and attempts left.
+      final fresh = await widget.service.show(widget.quizId);
+      if (mounted) setState(() => data = fresh);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(e.message)));
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -115,9 +125,19 @@ class _QuizScreenState extends State<QuizScreen> {
       );
     }
 
+    final passMark = data?['pass_mark'];
+    final best = data?['best_percentage'];
+    final remaining = data?['attempts_remaining'];
+    final canSubmit = data?['can_submit'] != false && remaining != 0;
+    final lastResult = result;
+
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
       children: [
+        if (lastResult != null) ...[
+          _ResultCard(result: lastResult, passMark: passMark),
+          const SizedBox(height: 14),
+        ],
         Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
@@ -130,7 +150,13 @@ class _QuizScreenState extends State<QuizScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  '${questions.length} ${questions.length == 1 ? 'question' : 'questions'}',
+                  [
+                    '${questions.length} ${questions.length == 1 ? 'question' : 'questions'}',
+                    if (passMark != null) 'pass mark $passMark%',
+                    if (best != null) 'best $best%',
+                    if (remaining != null)
+                      '$remaining ${remaining == 1 ? 'attempt' : 'attempts'} left',
+                  ].join(' · '),
                   style: const TextStyle(
                     color: AppColors.primaryDark,
                     fontWeight: FontWeight.w800,
@@ -158,7 +184,7 @@ class _QuizScreenState extends State<QuizScreen> {
         SizedBox(
           height: 50,
           child: FilledButton.icon(
-            onPressed: submitting ? null : _submit,
+            onPressed: submitting || !canSubmit ? null : _submit,
             icon: submitting
                 ? const SizedBox(
                     width: 18,
@@ -169,7 +195,15 @@ class _QuizScreenState extends State<QuizScreen> {
                     ),
                   )
                 : const Icon(Icons.send_rounded),
-            label: Text(submitting ? 'Submitting…' : 'Submit quiz'),
+            label: Text(
+              !canSubmit
+                  ? 'Quiz closed'
+                  : (submitting
+                        ? 'Submitting…'
+                        : (lastResult != null
+                              ? 'Submit again'
+                              : 'Submit quiz')),
+            ),
           ),
         ),
       ],
@@ -192,7 +226,11 @@ class _QuestionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final options = question['options'] as List? ?? const [];
+    final rawOptions = question['options'] as List? ?? const [];
+    final options = question['type'] == 'true_false' && rawOptions.isEmpty
+        ? const ['True', 'False']
+        : rawOptions.where((o) => '$o'.trim().isNotEmpty).toList();
+    final isText = question['type'] == 'text';
 
     return Card(
       child: Padding(
@@ -224,34 +262,93 @@ class _QuestionCard extends StatelessWidget {
                   child: Text(
                     '${question['question'] ?? ''}',
                     style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w800,
-                          height: 1.35,
-                        ),
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w800,
+                      height: 1.35,
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 10),
-            RadioGroup<String>(
-              groupValue: selected,
-              onChanged: onChanged,
-              child: Column(
-                children: [
-                  for (final option in options)
-                    RadioListTile<String>(
-                      contentPadding: EdgeInsets.zero,
-                      value: option.toString(),
-                      title: Text(
-                        option.toString(),
-                        style: const TextStyle(color: AppColors.textPrimary),
+            if (isText)
+              TextField(
+                decoration: const InputDecoration(hintText: 'Type your answer'),
+                onChanged: onChanged,
+              )
+            else
+              RadioGroup<String>(
+                groupValue: selected,
+                onChanged: onChanged,
+                child: Column(
+                  children: [
+                    for (final option in options)
+                      RadioListTile<String>(
+                        contentPadding: EdgeInsets.zero,
+                        value: option.toString(),
+                        title: Text(
+                          option.toString(),
+                          style: const TextStyle(color: AppColors.textPrimary),
+                        ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
-            ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+class _ResultCard extends StatelessWidget {
+  const _ResultCard({required this.result, required this.passMark});
+
+  final Map<String, dynamic> result;
+  final dynamic passMark;
+
+  @override
+  Widget build(BuildContext context) {
+    final passed = result['passed'] == true;
+    final color = passed ? AppColors.success : AppColors.warning;
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: color.withValues(alpha: .35)),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            passed ? Icons.emoji_events_outlined : Icons.refresh_rounded,
+            color: color,
+            size: 32,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'You scored ${result['percentage'] ?? 0}%',
+                  style: TextStyle(
+                    color: color,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  passed
+                      ? 'Well done, you passed.'
+                      : 'The pass mark is ${passMark ?? 70}%. Review the lesson and try again.',
+                  style: const TextStyle(color: AppColors.textPrimary),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

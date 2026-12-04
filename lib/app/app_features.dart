@@ -4,6 +4,7 @@ import '../core/utils/external_links.dart';
 import '../screens/annual_theme_screen.dart';
 import '../screens/chatbot_screen.dart';
 import '../screens/church_locator_screen.dart';
+import '../screens/courses_screen.dart';
 import '../screens/life_groups_screen.dart';
 import '../screens/media_resources_screen.dart';
 import '../screens/opportunities_screen.dart';
@@ -14,8 +15,8 @@ import '../screens/youth_hubs_screen.dart';
 ///
 /// Home is the one screen that shows these as a grid; the drawer lists them too.
 /// Other screens link only to what belongs to them, so the same tiles do not
-/// repeat from screen to screen. Courses and Events are bottom tabs, so they are
-/// not here.
+/// repeat from screen to screen. Events is a bottom tab, so it is not here;
+/// Courses is here as well as its tab, so youth can jump straight to learning.
 class AppFeature {
   const AppFeature({
     required this.icon,
@@ -41,6 +42,11 @@ class AppFeature {
 }
 
 final List<AppFeature> appFeatures = [
+  AppFeature(
+    icon: Icons.school_outlined,
+    label: 'Courses',
+    builder: (_) => const CoursesScreen(),
+  ),
   AppFeature(
     icon: Icons.auto_stories_outlined,
     label: 'Annual Theme',

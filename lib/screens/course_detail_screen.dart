@@ -4,18 +4,25 @@ import '../core/api/api_client.dart';
 import '../core/api/api_config.dart';
 import '../core/theme/app_colors.dart';
 import '../services/course_service.dart';
+import '../services/quiz_service.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
+import 'lesson_screen.dart';
+import 'quiz_screen.dart';
 
 class CourseDetailScreen extends StatefulWidget {
   const CourseDetailScreen({
     super.key,
     required this.courseId,
     this.initialCourse,
+    this.service,
   });
 
   final int courseId;
   final Map<String, dynamic>? initialCourse;
+
+  /// For tests; the app uses the shared API client.
+  final CourseService? service;
 
   @override
   State<CourseDetailScreen> createState() => _CourseDetailScreenState();
@@ -24,37 +31,40 @@ class CourseDetailScreen extends StatefulWidget {
 class _CourseDetailScreenState extends State<CourseDetailScreen> {
   late final CourseService _service;
   late Future<Map<String, dynamic>> _future;
+  Map<String, dynamic>? _course;
   bool _enrolling = false;
 
-  bool get _signedIn =>
-      ApiConfig.client.authToken != null &&
-      ApiConfig.client.authToken!.trim().isNotEmpty;
+  bool get _signedIn => (ApiConfig.client.authToken ?? '').trim().isNotEmpty;
 
   @override
   void initState() {
     super.initState();
-    _service = CourseService(ApiConfig.client);
+    _service = widget.service ?? CourseService(ApiConfig.client);
+    _course = widget.initialCourse;
     _future = _load();
   }
 
   Future<Map<String, dynamic>> _load() async {
-    final response = await _service.show(widget.courseId);
-    if (response['data'] is Map) {
-      return Map<String, dynamic>.from(response['data'] as Map);
-    }
-    return response;
+    final course = await _service.show(widget.courseId);
+    if (mounted) setState(() => _course = course);
+    return course;
   }
 
   Future<void> _refresh() async {
-    setState(() => _future = _load());
-    await _future;
+    final future = _load();
+    setState(() => _future = future);
+    await future;
+  }
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _enrol() async {
     if (!_signedIn) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please sign in to enrol in this course.')),
-      );
+      _snack('Please sign in to enrol in this course.');
       return;
     }
     if (_enrolling) return;
@@ -62,24 +72,63 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     try {
       final response = await _service.enrol(widget.courseId);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${response['message'] ?? 'You are enrolled in this course.'}')),
-      );
+      // Show "Enrolled" straight away, then load the full lessons.
+      setState(() {
+        _course = {
+          ...?_course,
+          'is_enrolled': true,
+          'enrolment': response['enrolment'] ?? {'progress_percent': 0},
+        };
+      });
+      _snack('${response['message'] ?? 'You are enrolled in this course.'}');
       await _refresh();
     } on ApiException catch (e) {
+      if (mounted) _snack(e.message);
+    } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(e.message)));
+        _snack('You could not be enrolled right now. Please try again.');
       }
     } finally {
       if (mounted) setState(() => _enrolling = false);
     }
   }
 
-  String _plain(dynamic value) => '${value ?? ''}'
-      .replaceAll(RegExp(r'<[^>]*>'), '')
-      .replaceAll('&nbsp;', ' ')
-      .replaceAll('&amp;', '&')
-      .trim();
+  Future<void> _openLesson(Map<String, dynamic> course, int index) async {
+    if (!CourseJson.isEnrolled(course)) {
+      _snack(
+        _signedIn
+            ? 'Enrol in this course to open its lessons.'
+            : 'Sign in and enrol to open the lessons.',
+      );
+      return;
+    }
+    final lessons = CourseJson.list(course['lessons']);
+    if (index < 0 || index >= lessons.length) return;
+    if (lessons[index]['locked'] == true) {
+      _snack('${course['locked_message'] ?? 'This lesson is not open yet.'}');
+      return;
+    }
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => LessonScreen(
+          course: course,
+          initialIndex: index,
+          service: _service,
+        ),
+      ),
+    );
+    if (mounted) await _refresh();
+  }
+
+  Future<void> _openQuiz(int quizId) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) =>
+            QuizScreen(quizId: quizId, service: QuizService(ApiConfig.client)),
+      ),
+    );
+    if (mounted) await _refresh();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -96,12 +145,13 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         color: AppColors.primary,
         child: FutureBuilder<Map<String, dynamic>>(
           future: _future,
-          initialData: widget.initialCourse,
           builder: (context, snapshot) {
-            if (snapshot.connectionState == ConnectionState.waiting && snapshot.data == null) {
+            final course = _course;
+            if (course == null &&
+                snapshot.connectionState == ConnectionState.waiting) {
               return const YouthLoading(label: 'Loading course…');
             }
-            if (snapshot.hasError && snapshot.data == null) {
+            if (course == null) {
               final message = snapshot.error is ApiException
                   ? (snapshot.error as ApiException).message
                   : 'This course could not be loaded.';
@@ -115,116 +165,363 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                 ],
               );
             }
-
-            final course = snapshot.data ?? widget.initialCourse ?? <String, dynamic>{};
-            final title = '${course['title'] ?? 'Discipleship course'}';
-            final description = _plain(course['description']);
-            final age = '${course['age_category'] ?? 'all'}'.replaceAll('_', ' ');
-            final lessonsRaw = course['lessons'];
-            final lessons = lessonsRaw is List
-                ? lessonsRaw.whereType<Map>().map((item) => Map<String, dynamic>.from(item)).toList()
-                : <Map<String, dynamic>>[];
-
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
-              children: [
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          width: 56,
-                          height: 56,
-                          decoration: BoxDecoration(
-                            color: AppColors.primaryLight,
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                          alignment: Alignment.center,
-                          child: const Icon(Icons.menu_book_outlined, color: AppColors.primary, size: 30),
-                        ),
-                        const SizedBox(height: 16),
-                        Text(
-                          title,
-                          style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                                color: AppColors.textPrimary,
-                                fontWeight: FontWeight.w800,
-                              ),
-                        ),
-                        const SizedBox(height: 8),
-                        Chip(
-                          avatar: const Icon(Icons.people_outline, size: 16),
-                          label: Text(age == 'all' ? 'All ages' : age),
-                        ),
-                        if (description.isNotEmpty) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            description,
-                            style: const TextStyle(color: AppColors.textSecondary, height: 1.55),
-                          ),
-                        ],
-                        const SizedBox(height: 20),
-                        SizedBox(
-                          width: double.infinity,
-                          child: FilledButton.icon(
-                            onPressed: _enrolling ? null : _enrol,
-                            icon: _enrolling
-                                ? const SizedBox(
-                                    width: 18,
-                                    height: 18,
-                                    child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
-                                  )
-                                : const Icon(Icons.school_outlined),
-                            label: Text(_enrolling ? 'Enrolling...' : 'Enrol in course'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                if (lessons.isNotEmpty) ...[
-                  const SizedBox(height: 22),
-                  Text(
-                    'Lessons',
-                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w800,
-                        ),
-                  ),
-                  const SizedBox(height: 10),
-                  for (var index = 0; index < lessons.length; index++) ...[
-                    Card(
-                      child: ListTile(
-                        leading: CircleAvatar(
-                          backgroundColor: AppColors.primaryLight,
-                          foregroundColor: AppColors.primary,
-                          child: Text('${index + 1}'),
-                        ),
-                        title: Text(
-                          '${lessons[index]['title'] ?? 'Lesson ${index + 1}'}',
-                          style: const TextStyle(
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        subtitle: _plain(lessons[index]['description']).isEmpty
-                            ? null
-                            : Text(
-                                _plain(lessons[index]['description']),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                      ),
-                    ),
-                    if (index != lessons.length - 1) const SizedBox(height: 8),
-                  ],
-                ],
-              ],
-            );
+            return _content(context, course);
           },
         ),
       ),
     );
   }
+
+  Widget _content(BuildContext context, Map<String, dynamic> course) {
+    final title = '${course['title'] ?? 'Discipleship course'}';
+    final description = CourseJson.plain(course['description']);
+    final age = '${course['age_category'] ?? 'all'}'.replaceAll('_', ' ');
+    final lessons = CourseJson.list(course['lessons']);
+    final quizzes = CourseJson.list(course['quizzes']);
+    final enrolled = CourseJson.isEnrolled(course);
+    final completed = CourseJson.isCompleted(course);
+    final progress = CourseJson.progress(course);
+    final summary = course['progress'] is Map
+        ? Map<String, dynamic>.from(course['progress'] as Map)
+        : null;
+    final availability = '${course['availability'] ?? 'open'}';
+    final period = '${course['period_label'] ?? ''}';
+    final passMark = CourseJson.asInt(course['pass_mark']) ?? 70;
+    final nextIndex = lessons.indexWhere((l) => l['is_completed'] != true);
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
+      children: [
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 56,
+                      height: 56,
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryLight,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Icon(
+                        Icons.menu_book_outlined,
+                        color: AppColors.primary,
+                        size: 30,
+                      ),
+                    ),
+                    const Spacer(),
+                    if (enrolled)
+                      Chip(
+                        avatar: Icon(
+                          completed
+                              ? Icons.workspace_premium
+                              : Icons.how_to_reg,
+                          size: 18,
+                          color: AppColors.success,
+                        ),
+                        label: Text(completed ? 'Completed' : 'Enrolled'),
+                        labelStyle: const TextStyle(
+                          color: AppColors.success,
+                          fontWeight: FontWeight.w800,
+                        ),
+                        backgroundColor: AppColors.success.withValues(
+                          alpha: .1,
+                        ),
+                        side: BorderSide.none,
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  title,
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    color: AppColors.textPrimary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 6,
+                  children: [
+                    Chip(
+                      avatar: const Icon(Icons.people_outline, size: 16),
+                      label: Text(age == 'all' ? 'All ages' : age),
+                    ),
+                    Chip(
+                      avatar: const Icon(
+                        Icons.workspace_premium_outlined,
+                        size: 16,
+                      ),
+                      label: Text('Pass mark $passMark%'),
+                    ),
+                    if (period.isNotEmpty)
+                      Chip(
+                        avatar: const Icon(Icons.event_outlined, size: 16),
+                        label: Text(period),
+                      ),
+                  ],
+                ),
+                if (availability != 'open' &&
+                    course['locked_message'] != null) ...[
+                  const SizedBox(height: 12),
+                  _Notice(
+                    icon: availability == 'upcoming'
+                        ? Icons.lock_clock
+                        : Icons.event_busy,
+                    text: '${course['locked_message']}',
+                  ),
+                ],
+                if (description.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Text(
+                    description,
+                    style: const TextStyle(
+                      color: AppColors.textSecondary,
+                      height: 1.55,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 18),
+                if (enrolled) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(99),
+                          child: LinearProgressIndicator(
+                            value: progress / 100,
+                            minHeight: 10,
+                            backgroundColor: AppColors.primaryLight,
+                            color: completed
+                                ? AppColors.success
+                                : AppColors.primary,
+                            semanticsLabel: 'Course progress',
+                            semanticsValue: '$progress%',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Text(
+                        '$progress%',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.textPrimary,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (summary != null) ...[
+                    const SizedBox(height: 8),
+                    Text(
+                      [
+                        '${summary['lessons_done'] ?? 0} of ${summary['lessons_total'] ?? lessons.length} lessons done',
+                        if (summary['score'] != null)
+                          'quiz score ${summary['score']}%',
+                      ].join(' · '),
+                      style: const TextStyle(color: AppColors.textSecondary),
+                    ),
+                    if (summary['passed'] == false &&
+                        (summary['lessons_done'] ?? 0) ==
+                            (summary['lessons_total'] ?? -1)) ...[
+                      const SizedBox(height: 10),
+                      _Notice(
+                        icon: Icons.quiz_outlined,
+                        text:
+                            'All lessons done. Reach $passMark% in the quizzes to get your certificate.',
+                      ),
+                    ],
+                  ],
+                  const SizedBox(height: 16),
+                  if (lessons.isNotEmpty && availability != 'upcoming')
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => _openLesson(
+                          course,
+                          nextIndex == -1 ? 0 : nextIndex,
+                        ),
+                        icon: Icon(
+                          completed ? Icons.replay : Icons.play_arrow_rounded,
+                        ),
+                        label: Text(
+                          completed
+                              ? 'Review lessons'
+                              : (progress == 0
+                                    ? 'Start learning'
+                                    : 'Continue learning'),
+                        ),
+                      ),
+                    ),
+                ] else
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _enrolling || availability == 'closed'
+                          ? null
+                          : _enrol,
+                      icon: _enrolling
+                          ? const SizedBox(
+                              width: 18,
+                              height: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.school_outlined),
+                      label: Text(
+                        availability == 'closed'
+                            ? 'Enrolment closed'
+                            : (_enrolling ? 'Enrolling…' : 'Enrol in course'),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+        if (lessons.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          Text(
+            'Lessons',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (var index = 0; index < lessons.length; index++) ...[
+            _LessonTile(
+              index: index,
+              lesson: lessons[index],
+              enrolled: enrolled,
+              onTap: () => _openLesson(course, index),
+            ),
+            if (index != lessons.length - 1) const SizedBox(height: 8),
+          ],
+        ],
+        if (enrolled && quizzes.isNotEmpty) ...[
+          const SizedBox(height: 22),
+          Text(
+            'Course quiz',
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          const SizedBox(height: 10),
+          for (final quiz in quizzes)
+            Card(
+              child: ListTile(
+                leading: const Icon(
+                  Icons.quiz_outlined,
+                  color: AppColors.primary,
+                ),
+                title: Text(
+                  '${quiz['title'] ?? 'Quiz'}',
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+                subtitle: Text('Pass mark $passMark%'),
+                trailing: const Icon(Icons.chevron_right_rounded),
+                onTap: () {
+                  final id = CourseJson.asInt(quiz['id']);
+                  if (id != null) _openQuiz(id);
+                },
+              ),
+            ),
+        ],
+      ],
+    );
+  }
+}
+
+class _LessonTile extends StatelessWidget {
+  const _LessonTile({
+    required this.index,
+    required this.lesson,
+    required this.enrolled,
+    required this.onTap,
+  });
+
+  final int index;
+  final Map<String, dynamic> lesson;
+  final bool enrolled;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final done = lesson['is_completed'] == true;
+    final locked = !enrolled || lesson['locked'] == true;
+    final duration = '${lesson['duration_label'] ?? ''}';
+    final hasQuiz = lesson['quiz'] is Map;
+
+    return Card(
+      child: ListTile(
+        onTap: onTap,
+        leading: CircleAvatar(
+          backgroundColor: done ? AppColors.success : AppColors.primaryLight,
+          foregroundColor: done ? Colors.white : AppColors.primary,
+          child: done
+              ? const Icon(Icons.check, size: 20)
+              : Text('${index + 1}'),
+        ),
+        title: Text(
+          '${lesson['title'] ?? 'Lesson ${index + 1}'}',
+          style: const TextStyle(
+            color: AppColors.textPrimary,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        subtitle: duration.isEmpty && !hasQuiz
+            ? null
+            : Text(
+                [
+                  if (duration.isNotEmpty) duration,
+                  if (hasQuiz) 'Quiz',
+                ].join(' · '),
+              ),
+        trailing: Icon(
+          locked ? Icons.lock_outline : Icons.chevron_right_rounded,
+          color: locked ? AppColors.textMuted : AppColors.primary,
+          semanticLabel: locked ? 'Locked' : 'Open lesson',
+        ),
+      ),
+    );
+  }
+}
+
+class _Notice extends StatelessWidget {
+  const _Notice({required this.icon, required this.text});
+
+  final IconData icon;
+  final String text;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.warning.withValues(alpha: .08),
+      borderRadius: BorderRadius.circular(14),
+      border: Border.all(color: AppColors.warning.withValues(alpha: .3)),
+    ),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(icon, color: AppColors.warning, size: 20),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(color: AppColors.textPrimary, height: 1.4),
+          ),
+        ),
+      ],
+    ),
+  );
 }

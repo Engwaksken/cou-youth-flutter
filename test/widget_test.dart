@@ -35,11 +35,11 @@ void main() {
     }
   });
 
-  test('Home shortcuts do not repeat the bottom tabs', () {
+  test('Home shortcuts start with Courses and do not repeat Events', () {
     final labels = appFeatures.map((f) => f.label).toList();
     expect(labels.toSet().length, labels.length);
+    expect(labels.first, 'Courses');
     expect(labels, isNot(contains('Events')));
-    expect(labels, isNot(contains('Courses')));
   });
 
   testWidgets('Profile lists account settings, not app shortcuts', (

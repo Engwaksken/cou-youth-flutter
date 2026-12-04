@@ -5,8 +5,12 @@ class CourseService {
 
   final ApiClient api;
 
-  Future<List<Map<String, dynamic>>> list() async {
-    final response = await api.get('/courses');
+  /// Published courses. Signed-in youth get `is_enrolled` and `enrolment`
+  /// (progress) on each; [enrolledOnly] lists just the courses they are in.
+  Future<List<Map<String, dynamic>>> list({bool enrolledOnly = false}) async {
+    final response = await api.get(
+      enrolledOnly ? '/courses?enrolled=1' : '/courses',
+    );
     final data = response['data'];
 
     if (data is List) {
@@ -26,8 +30,13 @@ class CourseService {
     return <Map<String, dynamic>>[];
   }
 
+  /// One course. Enrolled youth get every lesson in full with their progress.
   Future<Map<String, dynamic>> show(int id) async {
-    return api.get('/courses/$id');
+    final response = await api.get('/courses/$id');
+    if (response['data'] is Map && response['title'] == null) {
+      return Map<String, dynamic>.from(response['data'] as Map);
+    }
+    return response;
   }
 
   Future<Map<String, dynamic>> enrol(int id) async {
@@ -37,4 +46,42 @@ class CourseService {
   Future<Map<String, dynamic>> completeLesson(int id) async {
     return api.post('/lessons/$id/complete', <String, dynamic>{});
   }
+}
+
+/// Small helpers for reading course JSON.
+class CourseJson {
+  const CourseJson._();
+
+  static int? asInt(dynamic value) {
+    if (value is int) return value;
+    if (value is num) return value.toInt();
+    return int.tryParse('${value ?? ''}');
+  }
+
+  static bool isEnrolled(Map<String, dynamic> course) =>
+      course['is_enrolled'] == true || course['enrolment'] is Map;
+
+  static int progress(Map<String, dynamic> course) {
+    final enrolment = course['enrolment'];
+    if (enrolment is Map) return asInt(enrolment['progress_percent']) ?? 0;
+    return 0;
+  }
+
+  static bool isCompleted(Map<String, dynamic> course) {
+    final enrolment = course['enrolment'];
+    return enrolment is Map && enrolment['completed_at'] != null;
+  }
+
+  static List<Map<String, dynamic>> list(dynamic raw) => raw is List
+      ? raw
+            .whereType<Map>()
+            .map((item) => Map<String, dynamic>.from(item))
+            .toList()
+      : <Map<String, dynamic>>[];
+
+  static String plain(dynamic value) => '${value ?? ''}'
+      .replaceAll(RegExp(r'<[^>]*>'), '')
+      .replaceAll('&nbsp;', ' ')
+      .replaceAll('&amp;', '&')
+      .trim();
 }
