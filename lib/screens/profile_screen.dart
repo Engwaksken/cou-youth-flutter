@@ -201,7 +201,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 YouthListRow(
                   icon: Icons.workspace_premium_outlined,
                   title: strings.text('certificates'),
-                  subtitle: 'Certificates from completed courses',
+                  subtitle: 'Certificates from courses and events',
                   onTap: () => _openSignedInOnly(const CertificatesScreen()),
                 ),
                 // Staff accounts without a youth profile have no guardian to add.
