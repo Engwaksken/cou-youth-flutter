@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../../screens/contributions_screen.dart';
 import '../../screens/donation_checkout_screen.dart';
 import '../config/app_config.dart';
 
@@ -14,9 +15,7 @@ Future<void> openExternalUrl(BuildContext context, String url) async {
   ).catchError((_) => false);
 
   if (!opened) {
-    messenger?.showSnackBar(
-      SnackBar(content: Text('Could not open $url')),
-    );
+    messenger?.showSnackBar(SnackBar(content: Text('Could not open $url')));
   }
 }
 
@@ -39,4 +38,16 @@ Future<void> openDonate(BuildContext context) async {
   await Navigator.of(context).push(
     MaterialPageRoute<void>(builder: (_) => const DonationCheckoutScreen()),
   );
+}
+
+/// Opens membership contributions: the in-app list on Android, the website's
+/// contributions page on iPhone (same rule as [openDonate]).
+Future<void> openContributions(BuildContext context) async {
+  if (donateOnWebsite) {
+    await openExternalUrl(context, AppConfig.contributionsUrl);
+    return;
+  }
+  await Navigator.of(
+    context,
+  ).push(MaterialPageRoute<void>(builder: (_) => const ContributionsScreen()));
 }

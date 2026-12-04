@@ -10,16 +10,29 @@ import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
 
 class DonationCheckoutScreen extends StatefulWidget {
-  const DonationCheckoutScreen({super.key, this.initialCampaign});
+  const DonationCheckoutScreen({
+    super.key,
+    this.initialCampaign,
+    this.contribution,
+    this.service,
+  });
 
   final Map<String, dynamic>? initialCampaign;
+
+  /// A membership contribution to pay (from /membership-contributions)
+  /// instead of a gift: no campaign, no anonymity, the fee's currency.
+  final Map<String, dynamic>? contribution;
+
+  /// For tests.
+  final DonationCheckoutService? service;
 
   @override
   State<DonationCheckoutScreen> createState() => _DonationCheckoutScreenState();
 }
 
 class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
-  final DonationCheckoutService _service = DonationCheckoutService();
+  late final DonationCheckoutService _service =
+      widget.service ?? DonationCheckoutService();
   final _formKey = GlobalKey<FormState>();
   final _amount = TextEditingController();
   final _name = TextEditingController();
@@ -48,6 +61,10 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
   void initState() {
     super.initState();
     _campaignId = _asInt(widget.initialCampaign?['id']);
+    final remaining = _feeRemaining;
+    if (_contribution != null && remaining != null && remaining > 0) {
+      _amount.text = remaining.ceil().toString();
+    }
     _load();
   }
 
@@ -93,6 +110,30 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
     '${_selectedGateway['provider'] ?? ''}'.toLowerCase(),
   );
 
+  Map<String, dynamic>? get _contribution => widget.contribution;
+
+  bool get _isContribution => _contribution != null;
+
+  double? get _feeRemaining =>
+      double.tryParse('${_contribution?['remaining'] ?? ''}');
+
+  double get _feeMinimum =>
+      double.tryParse('${_contribution?['minimum'] ?? ''}') ??
+      _minimumAmount.toDouble();
+
+  String get _feeCurrency =>
+      '${_contribution?['currency'] ?? 'UGX'}'.trim().toUpperCase();
+
+  String _money(num value) {
+    final digits = value.round().toString();
+    final out = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
+      out.write(digits[i]);
+    }
+    return out.toString();
+  }
+
   int? _asInt(dynamic value) {
     if (value is int) return value;
     return int.tryParse(value?.toString() ?? '');
@@ -113,13 +154,24 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
     try {
       final results = await Future.wait([
         _service.gateways(),
-        _service.campaigns(),
+        if (!_isContribution) _service.campaigns(),
       ]);
 
       if (!mounted) return;
 
-      final gateways = results[0];
-      final campaigns = results[1];
+      // A contribution is paid in its own currency.
+      final gateways = _isContribution
+          ? results[0]
+                .where(
+                  (gateway) =>
+                      '${gateway['currency'] ?? ''}'.trim().toUpperCase() ==
+                      _feeCurrency,
+                )
+                .toList()
+          : results[0];
+      final campaigns = _isContribution
+          ? const <Map<String, dynamic>>[]
+          : results[1];
 
       int? selectedGateway = _gatewayId;
       final selectedStillExists =
@@ -151,7 +203,9 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _error = 'Donation options could not be loaded. Please try again.';
+        _error = _isContribution
+            ? 'Payment options could not be loaded. Please try again.'
+            : 'Donation options could not be loaded. Please try again.';
       });
     }
   }
@@ -179,16 +233,24 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
     });
 
     try {
-      final response = await _service.donate(
-        campaignId: _campaignId,
-        gatewayId: _gatewayId!,
-        amount: amount,
-        currency: _currency,
-        name: _anonymous ? null : _name.text,
-        email: _anonymous ? null : _email.text,
-        phone: _phone.text,
-        anonymous: _anonymous,
-      );
+      final response = _isContribution
+          ? await _service.donate(
+              membershipFeeId: _asInt(_contribution!['id']),
+              gatewayId: _gatewayId!,
+              amount: amount,
+              currency: _currency,
+              phone: _phone.text,
+            )
+          : await _service.donate(
+              campaignId: _campaignId,
+              gatewayId: _gatewayId!,
+              amount: amount,
+              currency: _currency,
+              name: _anonymous ? null : _name.text,
+              email: _anonymous ? null : _email.text,
+              phone: _phone.text,
+              anonymous: _anonymous,
+            );
 
       if (!mounted) return;
 
@@ -225,7 +287,9 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
     } catch (_) {
       if (mounted) {
         setState(() {
-          _error = 'We could not start your donation. Please try again.';
+          _error = _isContribution
+              ? 'We could not start your payment. Please try again.'
+              : 'We could not start your donation. Please try again.';
         });
       }
     } finally {
@@ -390,7 +454,9 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
       case 'successful':
       case 'paid':
       case 'completed':
-        return 'Payment received successfully. Thank you for supporting youth ministry.';
+        return _isContribution
+            ? 'Payment received. Your contribution is recorded with your church.'
+            : 'Payment received successfully. Thank you for supporting youth ministry.';
       case 'failed':
         return 'The payment was not completed. Please try again.';
       case 'cancelled':
@@ -451,8 +517,10 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
               ],
             ),
             const SizedBox(height: 7),
-            const Text(
-              'No payment gateway is currently enabled. Ask an administrator to enable a payment method, then refresh.',
+            Text(
+              _isContribution
+                  ? 'No payment method takes $_feeCurrency yet. Pay through your church, or ask an administrator to enable one.'
+                  : 'No payment gateway is currently enabled. Ask an administrator to enable a payment method, then refresh.',
               style: TextStyle(color: AppColors.textSecondary, height: 1.4),
             ),
             const SizedBox(height: 10),
@@ -597,7 +665,9 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                 Expanded(
                   child: Text(
                     success
-                        ? 'Donation successful'
+                        ? (_isContribution
+                              ? 'Contribution paid'
+                              : 'Donation successful')
                         : failed
                         ? 'Payment not completed'
                         : 'Payment pending',
@@ -654,16 +724,24 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final contribution = _contribution;
+    final remaining = _feeRemaining;
     return YouthScreenScaffold(
-      title: 'Donate',
-      subtitle: 'Support youth ministry securely.',
+      title: _isContribution ? 'Pay contribution' : 'Donate',
+      subtitle: _isContribution
+          ? '${contribution!['name'] ?? 'Membership contribution'}'
+          : 'Support youth ministry securely.',
       leading: IconButton(
         tooltip: 'Back',
         onPressed: () => Navigator.of(context).maybePop(),
         icon: const Icon(Icons.arrow_back_rounded),
       ),
       child: _loading
-          ? const YouthLoading(label: 'Loading donation options…')
+          ? YouthLoading(
+              label: _isContribution
+                  ? 'Loading payment options…'
+                  : 'Loading donation options…',
+            )
           : ListView(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
               children: [
@@ -684,6 +762,23 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                   ),
                   const SizedBox(height: 14),
                 ],
+                if (contribution != null && remaining != null)
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 16),
+                    child: ListTile(
+                      leading: const Icon(
+                        Icons.receipt_long_outlined,
+                        color: AppColors.primary,
+                      ),
+                      title: Text(
+                        '${contribution['name'] ?? 'Contribution'}, ${contribution['year'] ?? ''}',
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      subtitle: Text(
+                        '$_feeCurrency ${_money(remaining)} left to pay',
+                      ),
+                    ),
+                  ),
                 Form(
                   key: _formKey,
                   child: Column(
@@ -757,7 +852,16 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                             (value ?? '').trim().replaceAll(',', ''),
                           );
                           if (amount == null || amount <= 0) {
-                            return 'Enter a valid donation amount.';
+                            return 'Enter a valid amount.';
+                          }
+                          if (_isContribution) {
+                            if (remaining != null && amount > remaining) {
+                              return 'You have $_feeCurrency ${_money(remaining)} left to pay.';
+                            }
+                            if (amount < _feeMinimum) {
+                              return 'The smallest payment is $_feeCurrency ${_money(_feeMinimum)}.';
+                            }
+                            return null;
                           }
                           if (amount < _minimumAmount) {
                             return 'The smallest gift is $_currency $_minimumAmount.';
@@ -782,36 +886,38 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                             : null,
                       ),
                       const SizedBox(height: 8),
-                      SwitchListTile.adaptive(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Donate anonymously'),
-                        subtitle: const Text(
-                          'Hide your name from public records.',
-                        ),
-                        value: _anonymous,
-                        onChanged: _busy
-                            ? null
-                            : (value) => setState(() => _anonymous = value),
-                      ),
-                      if (!_anonymous) ...[
-                        const SizedBox(height: 8),
-                        TextFormField(
-                          controller: _name,
-                          textCapitalization: TextCapitalization.words,
-                          decoration: const InputDecoration(
-                            labelText: 'Full name',
-                            prefixIcon: Icon(Icons.person_outline_rounded),
+                      if (!_isContribution) ...[
+                        SwitchListTile.adaptive(
+                          contentPadding: EdgeInsets.zero,
+                          title: const Text('Donate anonymously'),
+                          subtitle: const Text(
+                            'Hide your name from public records.',
                           ),
+                          value: _anonymous,
+                          onChanged: _busy
+                              ? null
+                              : (value) => setState(() => _anonymous = value),
                         ),
-                        const SizedBox(height: 12),
-                        TextFormField(
-                          controller: _email,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: const InputDecoration(
-                            labelText: 'Email address',
-                            prefixIcon: Icon(Icons.email_outlined),
+                        if (!_anonymous) ...[
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _name,
+                            textCapitalization: TextCapitalization.words,
+                            decoration: const InputDecoration(
+                              labelText: 'Full name',
+                              prefixIcon: Icon(Icons.person_outline_rounded),
+                            ),
                           ),
-                        ),
+                          const SizedBox(height: 12),
+                          TextFormField(
+                            controller: _email,
+                            keyboardType: TextInputType.emailAddress,
+                            decoration: const InputDecoration(
+                              labelText: 'Email address',
+                              prefixIcon: Icon(Icons.email_outlined),
+                            ),
+                          ),
+                        ],
                       ],
                       const SizedBox(height: 18),
                       SizedBox(

@@ -143,6 +143,11 @@ class YouthAppDrawer extends StatelessWidget {
                     Navigator.of(context).pop();
                     openDonate(context);
                   }),
+                  if ((ApiConfig.client.authToken ?? '').trim().isNotEmpty)
+                    _DrawerItem(icon: Icons.receipt_long_outlined, label: 'Contributions', onTap: () {
+                      Navigator.of(context).pop();
+                      openContributions(context);
+                    }),
                   _DrawerItem(icon: Icons.smart_toy_outlined, label: 'Youth Assistant', onTap: () => _open(context, const ChatbotScreen())),
                   _DrawerItem(icon: Icons.shield_outlined, label: 'Safety Centre', onTap: () => _open(context, const SafetyCenterScreen())),
                   const _SectionLabel('Account'),

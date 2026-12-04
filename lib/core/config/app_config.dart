@@ -30,5 +30,7 @@ class AppConfig {
 
   static String get donateUrl => '$siteUrl/donate';
 
+  static String get contributionsUrl => '$siteUrl/my-contributions';
+
   static bool get isProduction => environment == 'production';
 }

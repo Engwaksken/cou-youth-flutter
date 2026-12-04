@@ -47,8 +47,15 @@ class DonationCheckoutService {
     );
   }
 
+  /// Membership contributions the signed-in member can pay online.
+  Future<List<Map<String, dynamic>>> contributions() async {
+    final response = await api.get('/membership-contributions');
+    return _extractList(response);
+  }
+
   Future<Map<String, dynamic>> donate({
     int? campaignId,
+    int? membershipFeeId,
     required int gatewayId,
     required double amount,
     String currency = 'UGX',
@@ -59,15 +66,14 @@ class DonationCheckoutService {
   }) {
     return api.post('/donations', {
       'campaign_id': ?campaignId,
+      'membership_fee_id': ?membershipFeeId,
       'payment_gateway_id': gatewayId,
       'amount': amount,
       'currency': currency,
       'is_anonymous': anonymous,
       if (name != null && name.trim().isNotEmpty) 'donor_name': name.trim(),
-      if (email != null && email.trim().isNotEmpty)
-        'donor_email': email.trim(),
-      if (phone != null && phone.trim().isNotEmpty)
-        'donor_phone': phone.trim(),
+      if (email != null && email.trim().isNotEmpty) 'donor_email': email.trim(),
+      if (phone != null && phone.trim().isNotEmpty) 'donor_phone': phone.trim(),
     });
   }
 
