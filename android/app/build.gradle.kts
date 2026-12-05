@@ -14,10 +14,24 @@ plugins {
 //   keyAlias=upload
 //   storeFile=C:/path/to/upload-keystore.jks
 val keystorePropertiesFile = rootProject.file("key.properties")
+if (!keystorePropertiesFile.exists()) {
+    throw GradleException(
+        "Missing android/key.properties. Configure the Play Console upload keystore before " +
+            "building a release; release bundles must not be signed with the debug key."
+    )
+}
 val keystoreProperties = Properties().apply {
-    if (keystorePropertiesFile.exists()) {
-        load(FileInputStream(keystorePropertiesFile))
-    }
+    load(FileInputStream(keystorePropertiesFile))
+}
+
+val requiredSigningProperties = listOf("keyAlias", "keyPassword", "storeFile", "storePassword")
+val missingSigningProperties = requiredSigningProperties.filter {
+    keystoreProperties.getProperty(it).isNullOrBlank()
+}
+if (missingSigningProperties.isNotEmpty()) {
+    throw GradleException(
+        "Missing ${missingSigningProperties.joinToString()} in android/key.properties."
+    )
 }
 
 android {
@@ -45,25 +59,16 @@ android {
 
     signingConfigs {
         create("release") {
-            if (keystorePropertiesFile.exists()) {
-                keyAlias = keystoreProperties["keyAlias"] as String
-                keyPassword = keystoreProperties["keyPassword"] as String
-                storeFile = file(keystoreProperties["storeFile"] as String)
-                storePassword = keystoreProperties["storePassword"] as String
-            }
+            keyAlias = keystoreProperties.getProperty("keyAlias")
+            keyPassword = keystoreProperties.getProperty("keyPassword")
+            storeFile = file(keystoreProperties.getProperty("storeFile"))
+            storePassword = keystoreProperties.getProperty("storePassword")
         }
     }
 
     buildTypes {
         release {
-            // Falls back to the debug key only when key.properties is missing so
-            // local `flutter run --release` still works. Play Console rejects
-            // debug-signed bundles, so a store upload always needs key.properties.
-            signingConfig = if (keystorePropertiesFile.exists()) {
-                signingConfigs.getByName("release")
-            } else {
-                signingConfigs.getByName("debug")
-            }
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
         }

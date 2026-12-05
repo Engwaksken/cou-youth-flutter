@@ -40,14 +40,27 @@ run time and need no rebuild.
 
 ## Android — Google Play
 
-### 1. Create the upload keystore (once, keep it safe and backed up)
+### 1. Configure the Play Console upload key
+
+Play Console expects the upload certificate with SHA-1 fingerprint
+`B3:8F:FD:62:1B:BA:B1:88:4F:14:54:B1:C4:22:0A:D8:DD:12:1E:64`.
+The rejected bundle was signed with `37:BE:49:F1:54:6C:40:36:6B:57:DD:2D:76:BF:58:DE:88:7D:50:4F`.
+A replacement upload key and certificate have been prepared locally. Submit
+`android/youth-play-upload-reset.pem` under Play Console → App integrity → Upload
+key certificate → Request upload key reset. Play will accept bundles signed with
+the replacement only after the reset is approved. Do not upload a replacement-key
+bundle before approval.
+
+Check a keystore's certificate fingerprint with:
 
 ```powershell
-keytool -genkey -v -keystore $env:USERPROFILE\upload-keystore.jks -storetype JKS `
-  -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+keytool -list -v -keystore $env:USERPROFILE\upload-keystore.jks -alias upload
 ```
 
-### 2. Create `android/key.properties` (git-ignored, never commit)
+The SHA-1 under `Certificate fingerprints` must match the fingerprint Play Console
+has registered. Keep the keystore and passwords backed up securely.
+
+### 2. Configure `android/key.properties` (git-ignored, never commit)
 
 ```properties
 storePassword=<password>
@@ -56,7 +69,8 @@ keyAlias=upload
 storeFile=C:/Users/<you>/upload-keystore.jks
 ```
 
-Without this file, release builds fall back to the debug key, and Play Console rejects those.
+Release builds now fail if this file or any signing property is missing; they never
+fall back to the debug key. Confirm the configured keystore's SHA-1 before building.
 
 ### 3. Build
 
