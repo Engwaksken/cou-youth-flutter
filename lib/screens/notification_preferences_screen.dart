@@ -33,6 +33,7 @@ class _NotificationPreferencesScreenState
     'opportunities': 'Opportunities',
     'donations': 'Donations',
     'life_groups': 'Life Groups',
+    'birthdays': 'Birthday greeting',
   };
 
   @override
@@ -225,6 +226,7 @@ class _NotificationPreferencesScreenState
       'opportunities' => Icons.work_outline,
       'donations' => Icons.volunteer_activism_outlined,
       'life_groups' => Icons.groups_outlined,
+      'birthdays' => Icons.cake_outlined,
       _ => Icons.tune_rounded,
     };
   }

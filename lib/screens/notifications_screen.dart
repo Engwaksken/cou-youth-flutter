@@ -4,6 +4,7 @@ import '../core/api/api_config.dart';
 import '../core/localization/module_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../services/notification_service.dart';
+import 'birthday_screen.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
 
@@ -116,15 +117,27 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                         ModuleStrings.text(context, 'notification'))
                     .toString();
                 final message = (row['message'] ?? row['body'] ?? '').toString();
+                final isBirthday = row['topic'] == 'birthday';
 
                 return Semantics(
-                  button: receiptId is int && unread,
+                  button: isBirthday || (receiptId is int && unread),
                   label:
                       '${unread ? 'Unread' : 'Read'} notification. $title. $message',
                   child: Card(
                     child: InkWell(
                       borderRadius: BorderRadius.circular(20),
-                      onTap: receiptId is int && unread
+                      onTap: isBirthday
+                          ? () {
+                              if (receiptId is int && unread) {
+                                _markAsRead(receiptId);
+                              }
+                              BirthdayScreen.open(
+                                Navigator.of(context),
+                                title: title,
+                                message: message,
+                              );
+                            }
+                          : receiptId is int && unread
                           ? () => _markAsRead(receiptId)
                           : null,
                       child: Padding(
@@ -143,7 +156,9 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Icon(
-                                unread
+                                isBirthday
+                                    ? Icons.cake_rounded
+                                    : unread
                                     ? Icons.notifications_active_outlined
                                     : Icons.notifications_none_rounded,
                                 color: unread

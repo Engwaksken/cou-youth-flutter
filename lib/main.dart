@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
+import 'app/app_navigator.dart';
 import 'app/auth_gate.dart';
 import 'app/main_navigation_screen.dart';
 import 'core/accessibility/accessibility_controller.dart';
@@ -37,6 +38,8 @@ class CouYouthApp extends StatelessWidget {
             valueListenable: BrandingService.current,
             builder: (context, _, _) {
               return MaterialApp(
+                navigatorKey: appNavigatorKey,
+                scaffoldMessengerKey: appMessengerKey,
                 debugShowCheckedModeBanner: false,
                 // The app's own name (see BrandingData.appName).
                 title: BrandingService.current.value.appName,

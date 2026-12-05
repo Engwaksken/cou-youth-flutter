@@ -3,7 +3,11 @@ import 'dart:async';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/material.dart';
 
+import '../app/app_navigator.dart';
+import '../screens/birthday_screen.dart';
+import '../screens/notifications_screen.dart';
 import 'device_registration_service.dart';
 
 class PushNotificationService {
@@ -14,6 +18,7 @@ class PushNotificationService {
 
   StreamSubscription<String>? _tokenSubscription;
   StreamSubscription<RemoteMessage>? _foregroundSubscription;
+  StreamSubscription<RemoteMessage>? _openedSubscription;
   String? _registeredToken;
   bool _started = false;
 
@@ -59,10 +64,17 @@ class PushNotificationService {
         }
       });
 
-      _foregroundSubscription = FirebaseMessaging.onMessage.listen((message) {
-        final title = message.notification?.title ?? 'Notification received';
-        debugPrint('Foreground push: $title');
-      });
+      // While the app is open the system shows no banner, so show one here.
+      _foregroundSubscription = FirebaseMessaging.onMessage.listen(_showInApp);
+
+      // Tapping a push opens the matching screen: from the background...
+      _openedSubscription = FirebaseMessaging.onMessageOpenedApp.listen(_open);
+
+      // ...or when the tap launched the app from closed.
+      final initial = await messaging.getInitialMessage();
+      if (initial != null) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _open(initial));
+      }
 
       _started = true;
     } catch (error, stackTrace) {
@@ -77,8 +89,10 @@ class PushNotificationService {
   Future<void> stop() async {
     await _tokenSubscription?.cancel();
     await _foregroundSubscription?.cancel();
+    await _openedSubscription?.cancel();
     _tokenSubscription = null;
     _foregroundSubscription = null;
+    _openedSubscription = null;
 
     final token = _registeredToken;
     if (token != null && token.trim().isNotEmpty) {
@@ -91,6 +105,48 @@ class PushNotificationService {
 
     _registeredToken = null;
     _started = false;
+  }
+
+  static bool _isBirthday(RemoteMessage message) =>
+      message.data['type'] == 'birthday';
+
+  void _showInApp(RemoteMessage message) {
+    final title = message.notification?.title ?? 'New notification';
+
+    // A birthday greeting deserves the full card straight away.
+    if (_isBirthday(message)) {
+      _open(message);
+      return;
+    }
+
+    appMessengerKey.currentState
+      ?..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(title, maxLines: 2, overflow: TextOverflow.ellipsis),
+          behavior: SnackBarBehavior.floating,
+          duration: const Duration(seconds: 6),
+          action: SnackBarAction(label: 'View', onPressed: () => _open(message)),
+        ),
+      );
+  }
+
+  void _open(RemoteMessage message) {
+    final navigator = appNavigatorKey.currentState;
+    if (navigator == null) return;
+
+    if (_isBirthday(message)) {
+      BirthdayScreen.open(
+        navigator,
+        title: message.notification?.title ?? 'Happy birthday!',
+        message: message.notification?.body ?? '',
+      );
+      return;
+    }
+
+    navigator.push(
+      MaterialPageRoute<void>(builder: (_) => const NotificationsScreen()),
+    );
   }
 
   Future<void> _registerToken(String platform, String token) async {

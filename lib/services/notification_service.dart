@@ -35,6 +35,7 @@ class NotificationService {
             receipt['body'],
         'action_url': notification['action_url'] ?? receipt['action_url'],
         'channel': notification['channel'] ?? receipt['channel'],
+        'topic': notification['topic'] ?? receipt['topic'],
       };
     }).toList();
   }
