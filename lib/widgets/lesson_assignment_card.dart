@@ -155,7 +155,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
           children: [
             Row(
               children: [
-                const Icon(Icons.assignment_outlined, color: AppColors.primary),
+                Icon(Icons.assignment_outlined, color: AppColors.primary),
                 const SizedBox(width: 8),
                 const Expanded(
                   child: Text(
@@ -203,7 +203,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Feedback from your leader',
                       style: TextStyle(
                         fontWeight: FontWeight.w800,
@@ -267,7 +267,7 @@ class _LessonAssignmentCardState extends State<LessonAssignmentCard> {
                 if (_photo != null)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(
+                    leading: Icon(
                       Icons.image_outlined,
                       color: AppColors.primary,
                     ),

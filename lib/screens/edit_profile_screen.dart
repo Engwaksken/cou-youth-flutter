@@ -367,7 +367,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         icon: const Icon(Icons.arrow_back_rounded),
       ),
       child: _loading
-          ? const Center(
+          ? Center(
               child: CircularProgressIndicator(color: AppColors.primary),
             )
           : _loadError != null
@@ -607,7 +607,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   backgroundImage: image,
                   child: hasPhoto
                       ? null
-                      : const Icon(
+                      : Icon(
                           Icons.person_outline,
                           size: 42,
                           color: AppColors.primary,

@@ -198,7 +198,7 @@ class _LessonScreenState extends State<LessonScreen> {
             Card(
               color: AppColors.primaryFaint,
               child: ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.quiz_outlined,
                   color: AppColors.primary,
                 ),
@@ -375,7 +375,7 @@ class _Section extends StatelessWidget {
                         child: numbered
                             ? Text(
                                 '${i + 1}.',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontWeight: FontWeight.w800,
                                   color: AppColors.primary,
                                 ),

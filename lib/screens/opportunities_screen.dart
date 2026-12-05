@@ -222,7 +222,7 @@ class _OpportunityCard extends StatelessWidget {
                 height: 48,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(15)),
-                child: const Icon(Icons.work_outline, color: AppColors.primary),
+                child: Icon(Icons.work_outline, color: AppColors.primary),
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -237,7 +237,7 @@ class _OpportunityCard extends StatelessWidget {
                     if (published.isNotEmpty) ...[
                       const SizedBox(height: 8),
                       Row(children: [
-                        const Icon(Icons.schedule_outlined, size: 16, color: AppColors.primary),
+                        Icon(Icons.schedule_outlined, size: 16, color: AppColors.primary),
                         const SizedBox(width: 5),
                         Expanded(child: Text(published, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))),
                       ]),

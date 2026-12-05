@@ -192,7 +192,7 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
             Expanded(
               child: Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.surfaceSoft,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
                 ),

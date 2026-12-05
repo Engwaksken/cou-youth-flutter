@@ -283,7 +283,7 @@ class _QuizScreenState extends State<QuizScreen> {
                     if (remaining != null)
                       '$remaining ${remaining == 1 ? 'attempt' : 'attempts'} left',
                   ].join(' · '),
-                  style: const TextStyle(
+                  style: TextStyle(
                     color: AppColors.primaryDark,
                     fontWeight: FontWeight.w800,
                   ),
@@ -387,13 +387,13 @@ class _QuestionCard extends StatelessWidget {
                   width: 34,
                   height: 34,
                   alignment: Alignment.center,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.primaryLight,
                     shape: BoxShape.circle,
                   ),
                   child: Text(
                     '$number',
-                    style: const TextStyle(
+                    style: TextStyle(
                       color: AppColors.primary,
                       fontWeight: FontWeight.w800,
                     ),

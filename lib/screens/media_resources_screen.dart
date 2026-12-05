@@ -160,7 +160,7 @@ class _MediaResourcesScreenState extends State<MediaResourcesScreen> {
                               children: [
                                 Text(
                                   _label(type),
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     color: AppColors.primary,
                                     fontWeight: FontWeight.w700,
                                   ),

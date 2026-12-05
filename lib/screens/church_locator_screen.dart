@@ -174,7 +174,7 @@ class _ChurchLocatorScreenState extends State<ChurchLocatorScreen> {
                                       color: AppColors.primaryLight,
                                       borderRadius: BorderRadius.circular(15),
                                     ),
-                                    child: const Icon(
+                                    child: Icon(
                                       Icons.church_outlined,
                                       color: AppColors.primary,
                                     ),

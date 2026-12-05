@@ -158,7 +158,7 @@ class _LifeGroupsScreenState extends State<LifeGroupsScreen> {
                                 color: AppColors.primaryLight,
                                 borderRadius: BorderRadius.circular(15),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.groups_2_outlined,
                                 color: AppColors.primary,
                               ),
@@ -221,7 +221,7 @@ class _LifeGroupsScreenState extends State<LifeGroupsScreen> {
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.location_on_outlined,
                                 size: 18,
                                 color: AppColors.primary,

@@ -188,7 +188,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             Expanded(
               child: Container(
                 width: double.infinity,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.surfaceSoft,
                   borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
                 ),
@@ -367,7 +367,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       ),
                                       child: Text(
                                         strings.text('guardian_consent'),
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           color: AppColors.primaryDark,
                                           fontWeight: FontWeight.w800,
                                         ),

@@ -249,7 +249,7 @@ class _LeaderToolsScreenState extends State<LeaderToolsScreen> {
               Card(
                 margin: EdgeInsets.zero,
                 child: ListTile(
-                  leading: const Icon(Icons.admin_panel_settings_outlined, color: AppColors.primary),
+                  leading: Icon(Icons.admin_panel_settings_outlined, color: AppColors.primary),
                   title: const Text('Open full admin', style: TextStyle(fontWeight: FontWeight.w800)),
                   subtitle: const Text('Content, events, courses, approvals and settings on the website.'),
                   trailing: const Icon(Icons.open_in_new_rounded, size: 18, color: AppColors.textMuted),
@@ -413,7 +413,7 @@ class _YouthCard extends StatelessWidget {
                     backgroundColor: AppColors.primaryLight,
                     foregroundImage: photo.isEmpty ? null : NetworkImage(photo),
                     child: Text(name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-                        style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
+                        style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w800)),
                   ),
                   const SizedBox(width: 12),
                   Expanded(

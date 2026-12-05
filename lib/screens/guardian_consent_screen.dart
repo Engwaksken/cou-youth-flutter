@@ -140,7 +140,7 @@ class _GuardianConsentScreenState extends State<GuardianConsentScreen> {
                                     color: AppColors.primaryLight,
                                     borderRadius: BorderRadius.circular(15),
                                   ),
-                                  child: const Icon(
+                                  child: Icon(
                                     Icons.verified_user_outlined,
                                     color: AppColors.primary,
                                   ),

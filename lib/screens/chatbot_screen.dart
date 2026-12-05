@@ -313,7 +313,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               ),
             ),
             if (_busy)
-              const Padding(
+              Padding(
                 padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
                 child: Align(
                   alignment: Alignment.centerLeft,
@@ -339,7 +339,7 @@ class _ChatbotScreenState extends State<ChatbotScreen> {
               ),
             Container(
               padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: Colors.white,
                 border: Border(top: BorderSide(color: AppColors.border)),
               ),

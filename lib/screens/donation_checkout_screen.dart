@@ -501,7 +501,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Row(
+            Row(
               children: [
                 Icon(Icons.info_outline_rounded, color: AppColors.primary),
                 SizedBox(width: 8),
@@ -766,7 +766,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                   Card(
                     margin: const EdgeInsets.only(bottom: 16),
                     child: ListTile(
-                      leading: const Icon(
+                      leading: Icon(
                         Icons.receipt_long_outlined,
                         color: AppColors.primary,
                       ),

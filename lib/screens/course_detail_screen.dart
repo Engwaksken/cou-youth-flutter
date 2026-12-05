@@ -210,7 +210,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                         borderRadius: BorderRadius.circular(18),
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         Icons.menu_book_outlined,
                         color: AppColors.primary,
                         size: 30,
@@ -444,7 +444,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           for (final quiz in quizzes)
             Card(
               child: ListTile(
-                leading: const Icon(
+                leading: Icon(
                   Icons.quiz_outlined,
                   color: AppColors.primary,
                 ),

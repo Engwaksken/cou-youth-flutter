@@ -120,7 +120,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
                               color: AppColors.primaryLight,
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.volunteer_activism_outlined,
                               color: AppColors.primary,
                             ),
@@ -327,7 +327,7 @@ class _PrayerScreenState extends State<PrayerScreen> {
                             color: AppColors.primaryLight,
                             borderRadius: BorderRadius.circular(14),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.volunteer_activism_outlined,
                             color: AppColors.primary,
                           ),

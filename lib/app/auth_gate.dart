@@ -187,7 +187,7 @@ class _AppSplash extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  const SizedBox(
+                  SizedBox(
                     width: 24,
                     height: 24,
                     child: CircularProgressIndicator(

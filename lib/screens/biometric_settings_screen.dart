@@ -85,7 +85,7 @@ class _BiometricSettingsScreenState extends State<BiometricSettingsScreen> {
         icon: const Icon(Icons.arrow_back_rounded),
       ),
       child: _loading
-          ? const Center(
+          ? Center(
               child: CircularProgressIndicator(color: AppColors.primary),
             )
           : ListView(
@@ -104,7 +104,7 @@ class _BiometricSettingsScreenState extends State<BiometricSettingsScreen> {
                             color: AppColors.primaryLight,
                             borderRadius: BorderRadius.circular(18),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.fingerprint_rounded,
                             size: 42,
                             color: AppColors.primary,
@@ -143,7 +143,7 @@ class _BiometricSettingsScreenState extends State<BiometricSettingsScreen> {
                     value: _enabled,
                     onChanged: !_available || _saving ? null : _setEnabled,
                     activeThumbColor: AppColors.primary,
-                    secondary: const Icon(
+                    secondary: Icon(
                       Icons.fingerprint_rounded,
                       color: AppColors.primary,
                     ),

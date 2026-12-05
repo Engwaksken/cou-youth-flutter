@@ -181,7 +181,7 @@ class _EventsScreenState extends State<EventsScreen> {
                             color: AppColors.primaryLight,
                             borderRadius: BorderRadius.circular(15),
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.event_outlined,
                             color: AppColors.primary,
                           ),
@@ -213,7 +213,7 @@ class _EventsScreenState extends State<EventsScreen> {
                             ],
                           ),
                         ),
-                        trailing: const Icon(
+                        trailing: Icon(
                           Icons.chevron_right_rounded,
                           color: AppColors.primary,
                         ),

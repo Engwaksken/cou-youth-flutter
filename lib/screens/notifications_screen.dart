@@ -188,7 +188,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                         Container(
                                           width: 9,
                                           height: 9,
-                                          decoration: const BoxDecoration(
+                                          decoration: BoxDecoration(
                                             color: AppColors.primary,
                                             shape: BoxShape.circle,
                                           ),
@@ -207,7 +207,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                                   ],
                                   if (unread) ...[
                                     const SizedBox(height: 8),
-                                    const Text(
+                                    Text(
                                       'Tap to mark as read',
                                       style: TextStyle(
                                         color: AppColors.primary,

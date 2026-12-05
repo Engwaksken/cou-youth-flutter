@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/api/api_config.dart';
 import '../core/api/api_endpoint.dart';
+import '../core/theme/app_colors.dart';
 
 /// Name, tagline, colours and images set in Admin > Settings on the platform.
 class BrandingData {
@@ -16,6 +17,8 @@ class BrandingData {
     required this.tagline,
     required this.primaryColor,
     required this.secondaryColor,
+    this.accentColor,
+    this.backgroundColor,
     this.logoUrl,
     this.faviconUrl,
     this.appIconUrl,
@@ -33,6 +36,10 @@ class BrandingData {
   static const defaultAppName = 'COU Youth App';
   final String primaryColor;
   final String secondaryColor;
+
+  /// Accent and page background from Admin > Settings > Appearance (`#RRGGBB`).
+  final String? accentColor;
+  final String? backgroundColor;
   final String? logoUrl;
   final String? faviconUrl;
 
@@ -59,6 +66,8 @@ class BrandingData {
       tagline: _text(data['tagline']) ?? fallback.tagline,
       primaryColor: _text(data['primary_color']) ?? fallback.primaryColor,
       secondaryColor: _text(data['secondary_color']) ?? fallback.secondaryColor,
+      accentColor: _text(data['accent_color']),
+      backgroundColor: _text(data['background_color']),
       logoUrl: BrandingService.resolveUrl(_text(data['logo_url'])),
       faviconUrl: BrandingService.resolveUrl(_text(data['favicon_url'])),
       appIconUrl: BrandingService.resolveUrl(_text(data['app_icon_url'])),
@@ -73,11 +82,21 @@ class BrandingData {
     'tagline': tagline,
     'primary_color': primaryColor,
     'secondary_color': secondaryColor,
+    'accent_color': accentColor,
+    'background_color': backgroundColor,
     'logo_url': logoUrl,
     'favicon_url': faviconUrl,
     'app_icon_url': appIconUrl,
     'support_email': supportEmail,
   };
+
+  /// The app's colours for this branding (see [AppColors]).
+  AppPalette get palette => AppPalette.fromHex(
+    primary: primaryColor,
+    secondary: secondaryColor,
+    accent: accentColor,
+    background: backgroundColor,
+  );
 
   static String? _text(dynamic value) {
     final text = '${value ?? ''}'.trim();
@@ -114,9 +133,7 @@ class BrandingService {
       if (raw == null) return;
       final decoded = jsonDecode(raw);
       if (decoded is Map) {
-        current.value = BrandingData.fromJson(
-          Map<String, dynamic>.from(decoded),
-        );
+        _show(BrandingData.fromJson(Map<String, dynamic>.from(decoded)));
       }
     } catch (_) {
       // Keep the built-in branding.
@@ -150,7 +167,7 @@ class BrandingService {
       if (remoteApi != null) unawaited(ApiEndpoint.applyRemote(remoteApi));
 
       final brand = BrandingData.fromJson(data);
-      current.value = brand;
+      _show(brand);
       unawaited(_save(brand));
       return brand;
     } catch (_) {
@@ -159,6 +176,17 @@ class BrandingService {
       return current.value;
     }
   }
+
+  /// Shows [brand] and switches the app to its colours. Colours are applied
+  /// before listeners run, so the rebuild they trigger already uses them.
+  static void _show(BrandingData brand) {
+    final coloursChanged = AppColors.apply(brand.palette);
+    current.value = brand;
+    if (coloursChanged) paletteVersion.value++;
+  }
+
+  /// Counts colour changes, so the app can redraw screens that are already open.
+  static final ValueNotifier<int> paletteVersion = ValueNotifier<int>(0);
 
   static Future<void> _save(BrandingData brand) async {
     try {

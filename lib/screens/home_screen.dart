@@ -221,7 +221,7 @@ class _WelcomePanel extends StatelessWidget {
               child: Container(
                 width: 116,
                 height: 116,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.primaryFaint,
                   shape: BoxShape.circle,
                 ),
@@ -233,7 +233,7 @@ class _WelcomePanel extends StatelessWidget {
               child: Container(
                 width: 78,
                 height: 78,
-                decoration: const BoxDecoration(
+                decoration: BoxDecoration(
                   color: AppColors.secondaryLight,
                   shape: BoxShape.circle,
                 ),
@@ -250,7 +250,7 @@ class _WelcomePanel extends StatelessWidget {
                     borderRadius: BorderRadius.circular(14),
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(
+                  child: Icon(
                     Icons.auto_stories_outlined,
                     color: AppColors.primary,
                     size: 24,
@@ -270,7 +270,7 @@ class _WelcomePanel extends StatelessWidget {
                       ),
                       if (showVerse) ...[
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'Daily Bible Verse',
                           style: TextStyle(
                             color: AppColors.primary,

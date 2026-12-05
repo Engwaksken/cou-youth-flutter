@@ -151,7 +151,7 @@ class _SafetyCenterScreenState extends State<SafetyCenterScreen> {
                           color: AppColors.primaryLight,
                           borderRadius: BorderRadius.circular(15),
                         ),
-                        child: const Icon(
+                        child: Icon(
                           Icons.shield_outlined,
                           color: AppColors.primary,
                         ),
@@ -359,7 +359,7 @@ class _SafetyCenterScreenState extends State<SafetyCenterScreen> {
                     for (final row in rows) ...[
                       Card(
                         child: ListTile(
-                          leading: const CircleAvatar(
+                          leading: CircleAvatar(
                             backgroundColor: AppColors.primaryLight,
                             foregroundColor: AppColors.primary,
                             child: Icon(Icons.person_off_outlined),

@@ -154,8 +154,8 @@ class _Header extends StatelessWidget {
                     subtitle!,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFFEDE7F6),
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: .88),
                       fontSize: 12.5,
                       height: 1.35,
                     ),

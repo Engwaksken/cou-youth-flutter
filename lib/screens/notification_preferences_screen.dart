@@ -137,7 +137,7 @@ class _NotificationPreferencesScreenState
                                 color: AppColors.primaryLight,
                                 borderRadius: BorderRadius.circular(15),
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.notifications_active_outlined,
                                 color: AppColors.primary,
                               ),
@@ -169,7 +169,7 @@ class _NotificationPreferencesScreenState
                                 return SwitchListTile(
                                   activeThumbColor: AppColors.primary,
                                   secondary: _savingKey == entry.key
-                                      ? const SizedBox(
+                                      ? SizedBox(
                                           width: 22,
                                           height: 22,
                                           child: CircularProgressIndicator(

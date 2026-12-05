@@ -207,7 +207,7 @@ class _ThemeCard extends StatelessWidget {
                 errorBuilder: (_, _, _) => Container(
                   color: AppColors.primaryLight,
                   alignment: Alignment.center,
-                  child: const Icon(
+                  child: Icon(
                     Icons.auto_stories_outlined,
                     color: AppColors.primary,
                     size: 46,
@@ -232,7 +232,7 @@ class _ThemeCard extends StatelessWidget {
                     ),
                     child: Text(
                       '${theme!.year}',
-                      style: const TextStyle(
+                      style: TextStyle(
                         color: AppColors.primary,
                         fontWeight: FontWeight.w800,
                       ),
@@ -251,7 +251,7 @@ class _ThemeCard extends StatelessWidget {
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.menu_book_outlined,
                         size: 18,
                         color: AppColors.primary,
@@ -260,7 +260,7 @@ class _ThemeCard extends StatelessWidget {
                       Expanded(
                         child: Text(
                           theme!.scriptureReference!,
-                          style: const TextStyle(
+                          style: TextStyle(
                             color: AppColors.primary,
                             fontWeight: FontWeight.w700,
                           ),

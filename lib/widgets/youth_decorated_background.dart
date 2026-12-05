@@ -27,6 +27,7 @@ class YouthDecoratedBackground extends StatelessWidget {
             child: CustomPaint(
               painter: _YouthBackgroundPainter(
                 includeTopAccent: includeTopAccent,
+                palette: AppColors.palette,
               ),
             ),
           ),
@@ -38,9 +39,15 @@ class YouthDecoratedBackground extends StatelessWidget {
 }
 
 class _YouthBackgroundPainter extends CustomPainter {
-  const _YouthBackgroundPainter({required this.includeTopAccent});
+  const _YouthBackgroundPainter({
+    required this.includeTopAccent,
+    required this.palette,
+  });
 
   final bool includeTopAccent;
+
+  /// Repaint when the admin changes the brand colours.
+  final AppPalette palette;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -122,6 +129,7 @@ class _YouthBackgroundPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _YouthBackgroundPainter oldDelegate) {
-    return oldDelegate.includeTopAccent != includeTopAccent;
+    return oldDelegate.includeTopAccent != includeTopAccent ||
+        oldDelegate.palette != palette;
   }
 }

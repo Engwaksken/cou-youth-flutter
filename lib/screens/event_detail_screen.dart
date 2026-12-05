@@ -155,7 +155,7 @@ class _EventDetailScreenState extends State<EventDetailScreen> {
                             borderRadius: BorderRadius.circular(18),
                           ),
                           alignment: Alignment.center,
-                          child: const Icon(Icons.event_outlined, color: AppColors.primary, size: 30),
+                          child: Icon(Icons.event_outlined, color: AppColors.primary, size: 30),
                         ),
                         const SizedBox(height: 16),
                         Text(

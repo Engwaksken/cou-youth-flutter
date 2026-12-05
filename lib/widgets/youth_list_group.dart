@@ -171,7 +171,7 @@ class YouthGroupedItem extends StatelessWidget {
     final shape = Theme.of(context).cardTheme.shape;
     final side = shape is RoundedRectangleBorder
         ? shape.side
-        : const BorderSide(color: AppColors.border);
+        : BorderSide(color: AppColors.border);
 
     return Container(
       decoration: BoxDecoration(

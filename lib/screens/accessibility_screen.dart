@@ -41,7 +41,7 @@ class AccessibilityScreen extends StatelessWidget {
                               color: AppColors.primaryLight,
                               borderRadius: BorderRadius.circular(14),
                             ),
-                            child: const Icon(
+                            child: Icon(
                               Icons.text_fields_rounded,
                               color: AppColors.primary,
                             ),

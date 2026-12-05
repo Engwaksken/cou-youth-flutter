@@ -117,7 +117,7 @@ class _TwoFactorScreenState extends State<TwoFactorScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const Icon(Icons.verified_user_outlined, size: 40, color: AppColors.primary),
+                          Icon(Icons.verified_user_outlined, size: 40, color: AppColors.primary),
                           const SizedBox(height: 10),
                           Text(
                             'Confirm it\'s you',

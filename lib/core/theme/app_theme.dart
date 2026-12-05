@@ -15,7 +15,7 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
           error: Color(0xFF8B0000),
           onError: Colors.white,
         )
-      : const ColorScheme.light(
+      : ColorScheme.light(
           primary: AppColors.primary,
           onPrimary: Colors.white,
           primaryContainer: AppColors.primaryLight,
@@ -146,9 +146,9 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: ButtonStyle(
         minimumSize: const WidgetStatePropertyAll(Size(44, 48)),
-        foregroundColor: const WidgetStatePropertyAll(AppColors.primary),
+        foregroundColor: WidgetStatePropertyAll(AppColors.primary),
         backgroundColor: const WidgetStatePropertyAll(Colors.white),
-        side: const WidgetStatePropertyAll(
+        side: WidgetStatePropertyAll(
           BorderSide(color: AppColors.primary),
         ),
         shape: WidgetStatePropertyAll(
@@ -167,7 +167,7 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
         }),
       ),
     ),
-    floatingActionButtonTheme: const FloatingActionButtonThemeData(
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
       backgroundColor: AppColors.primary,
       foregroundColor: Colors.white,
     ),
@@ -181,7 +181,7 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
       suffixIconColor: AppColors.textSecondary,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.borderStrong),
+        borderSide: BorderSide(color: AppColors.borderStrong),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
@@ -193,14 +193,14 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppColors.primary, width: 2),
+        borderSide: BorderSide(color: AppColors.primary, width: 2),
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: AppColors.error),
       ),
     ),
-    listTileTheme: const ListTileThemeData(
+    listTileTheme: ListTileThemeData(
       iconColor: AppColors.primary,
       textColor: AppColors.textPrimary,
       contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
@@ -208,7 +208,7 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
     chipTheme: ChipThemeData(
       backgroundColor: AppColors.primaryLight,
       selectedColor: AppColors.primary,
-      labelStyle: const TextStyle(
+      labelStyle: TextStyle(
         color: AppColors.primaryDark,
         fontWeight: FontWeight.w700,
       ),
@@ -221,7 +221,7 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
       contentTextStyle: const TextStyle(color: Colors.white),
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
     ),
-    dividerTheme: const DividerThemeData(
+    dividerTheme: DividerThemeData(
       color: AppColors.border,
       thickness: 1,
       space: 1,

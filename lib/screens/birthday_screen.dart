@@ -64,11 +64,11 @@ class BirthdayScreen extends StatelessWidget {
                           width: 84,
                           height: 84,
                           alignment: Alignment.center,
-                          decoration: const BoxDecoration(
+                          decoration: BoxDecoration(
                             color: AppColors.primaryLight,
                             shape: BoxShape.circle,
                           ),
-                          child: const Icon(
+                          child: Icon(
                             Icons.cake_rounded,
                             size: 44,
                             color: AppColors.primary,

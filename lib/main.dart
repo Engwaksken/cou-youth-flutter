@@ -19,9 +19,21 @@ Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await ApiEndpoint.init();
   await BrandingService.restore();
+  BrandingService.paletteVersion.addListener(_redrawWithNewColours);
   runApp(const CouYouthApp());
   // Also picks up an API address change made in Admin > Settings.
   unawaited(BrandingService.load());
+}
+
+/// The admin changed the brand colours: rebuild every open screen, since many
+/// read [AppColors] directly rather than through the theme.
+void _redrawWithNewColours() {
+  void mark(Element element) {
+    element.markNeedsBuild();
+    element.visitChildren(mark);
+  }
+
+  WidgetsBinding.instance.rootElement?.visitChildren(mark);
 }
 
 class CouYouthApp extends StatelessWidget {

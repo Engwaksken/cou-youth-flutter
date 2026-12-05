@@ -324,7 +324,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildProfileCard(BuildContext context) {
     if (!_signedIn) {
-      return const Card(
+      return Card(
         child: Padding(
           padding: EdgeInsets.all(20),
           child: Row(
@@ -417,7 +417,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       child: avatarUrl == null
                           ? Text(
                               _initials('${user['name'] ?? 'Youth Member'}'),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 color: AppColors.primary,
                                 fontWeight: FontWeight.w800,
                               ),

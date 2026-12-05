@@ -103,8 +103,8 @@ class YouthAppDrawer extends StatelessWidget {
                                   '${user['email'] ?? 'Faith • Community • Opportunity'}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Color(0xFFE7DFF5),
+                                  style: TextStyle(
+                                    color: Colors.white.withValues(alpha: .85),
                                     fontSize: 12,
                                   ),
                                 ),
@@ -183,14 +183,14 @@ class _DrawerAvatar extends StatelessWidget {
       radius: 27,
       backgroundColor: Colors.white,
       child: imageUrl == null
-          ? const Icon(Icons.church_outlined, color: AppColors.primary, size: 28)
+          ? Icon(Icons.church_outlined, color: AppColors.primary, size: 28)
           : ClipOval(
               child: Image.network(
                 imageUrl,
                 width: 54,
                 height: 54,
                 fit: BoxFit.cover,
-                errorBuilder: (_, _, _) => const Icon(
+                errorBuilder: (_, _, _) => Icon(
                   Icons.church_outlined,
                   color: AppColors.primary,
                   size: 28,
@@ -212,7 +212,7 @@ class _SectionLabel extends StatelessWidget {
       child: Text(
         label.toUpperCase(),
         style: Theme.of(context).textTheme.labelSmall?.copyWith(
-              color: const Color(0xFFD9CFF0),
+              color: Colors.white.withValues(alpha: .75),
               fontWeight: FontWeight.w800,
               letterSpacing: .8,
             ),
