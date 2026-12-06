@@ -4,6 +4,8 @@ import '../core/api/api_client.dart';
 import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../services/content_service.dart';
+import '../core/utils/external_links.dart';
+import '../models/content_action.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
 import '../widgets/youth_media.dart';
@@ -39,7 +41,11 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
       _search.text.trim(),
       ?_category,
     ].where((term) => term.isNotEmpty).join(' ');
-    return _service.list(type: 'opportunity', query: terms.isEmpty ? null : terms, perPage: 50);
+    return _service.list(
+      type: 'opportunity',
+      query: terms.isEmpty ? null : terms,
+      perPage: 50,
+    );
   }
 
   Future<void> _refresh() async {
@@ -59,7 +65,8 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
     setState(() => _future = _load());
   }
 
-  int? _asInt(dynamic value) => value is int ? value : int.tryParse(value?.toString() ?? '');
+  int? _asInt(dynamic value) =>
+      value is int ? value : int.tryParse(value?.toString() ?? '');
 
   String _plainText(dynamic value) => '${value ?? ''}'
       .replaceAll(RegExp(r'<[^>]*>'), '')
@@ -109,7 +116,11 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
                       _searchNow();
                     }
                   },
-                  icon: Icon(_search.text.isEmpty ? Icons.arrow_forward_rounded : Icons.close_rounded),
+                  icon: Icon(
+                    _search.text.isEmpty
+                        ? Icons.arrow_forward_rounded
+                        : Icons.close_rounded,
+                  ),
                 ),
               ),
             ),
@@ -123,7 +134,9 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
                       label: Text(
                         entry.value,
                         style: TextStyle(
-                          color: _category == entry.key ? Colors.white : AppColors.primaryDark,
+                          color: _category == entry.key
+                              ? Colors.white
+                              : AppColors.primaryDark,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
@@ -141,22 +154,28 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
             Text(
               strings.text('latest_opportunities'),
               style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w800,
-                  ),
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w800,
+              ),
             ),
             const SizedBox(height: 10),
             FutureBuilder<List<Map<String, dynamic>>>(
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const SizedBox(height: 280, child: YouthLoading(label: 'Loading opportunities…'));
+                  return const SizedBox(
+                    height: 280,
+                    child: YouthLoading(label: 'Loading opportunities…'),
+                  );
                 }
                 if (snapshot.hasError) {
                   final message = snapshot.error is ApiException
                       ? (snapshot.error as ApiException).message
                       : 'Opportunities could not be loaded.';
-                  return SizedBox(height: 320, child: YouthErrorState(message: message, onRetry: _refresh));
+                  return SizedBox(
+                    height: 320,
+                    child: YouthErrorState(message: message, onRetry: _refresh),
+                  );
                 }
                 final items = snapshot.data ?? const <Map<String, dynamic>>[];
                 if (items.isEmpty) {
@@ -165,7 +184,8 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
                     child: YouthEmptyState(
                       icon: Icons.work_off_outlined,
                       title: strings.text('no_opportunities'),
-                      message: 'New youth opportunities will appear here when published.',
+                      message:
+                          'New youth opportunities will appear here when published.',
                     ),
                   );
                 }
@@ -179,7 +199,10 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
                           if (id == null) return;
                           Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => ContentDetailScreen(contentId: id, initialContent: items[index]),
+                              builder: (_) => ContentDetailScreen(
+                                contentId: id,
+                                initialContent: items[index],
+                              ),
                             ),
                           );
                         },
@@ -199,7 +222,11 @@ class _OpportunitiesScreenState extends State<OpportunitiesScreen> {
 }
 
 class _OpportunityCard extends StatelessWidget {
-  const _OpportunityCard({required this.item, required this.onTap, required this.plainText});
+  const _OpportunityCard({
+    required this.item,
+    required this.onTap,
+    required this.plainText,
+  });
   final Map<String, dynamic> item;
   final VoidCallback onTap;
   final String Function(dynamic) plainText;
@@ -228,23 +255,67 @@ class _OpportunityCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800)),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     if (summary.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Text(summary, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textSecondary, height: 1.4)),
+                      Text(
+                        summary,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                    if (ContentAction.of(item) case final action?) ...[
+                      const SizedBox(height: 10),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                        ),
+                        onPressed: () => openExternalUrl(context, action.url),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: Text(action.label),
+                      ),
                     ],
                     if (published.isNotEmpty) ...[
                       const SizedBox(height: 8),
-                      Row(children: [
-                        Icon(Icons.schedule_outlined, size: 16, color: AppColors.primary),
-                        const SizedBox(width: 5),
-                        Expanded(child: Text(published, style: const TextStyle(color: AppColors.textSecondary, fontSize: 12))),
-                      ]),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_outlined,
+                            size: 16,
+                            color: AppColors.primary,
+                          ),
+                          const SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              published,
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textMuted,
+              ),
             ],
           ),
         ),

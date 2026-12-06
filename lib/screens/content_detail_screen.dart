@@ -4,6 +4,7 @@ import '../core/api/api_client.dart';
 import '../core/theme/app_colors.dart';
 import '../services/content_service.dart';
 import '../core/utils/external_links.dart';
+import '../models/content_action.dart';
 import '../widgets/youth_media.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
@@ -75,9 +76,11 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
               MediaUrl.image(item) != null ||
               MediaUrl.video(item) != null ||
               MediaUrl.externalVideo(item) != null;
-          final link = MediaUrl.externalVideo(item) == null
+          final action = ContentAction.of(item);
+          final externalLink = MediaUrl.externalVideo(item) == null
               ? MediaUrl.resolve(item['external_url'])
               : null;
+          final link = externalLink == action?.url ? null : externalLink;
           final file = MediaUrl.resolve(item['file_url'] ?? item['file_path']);
 
           return SelectionArea(
@@ -146,6 +149,10 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                                 ),
                           ),
                         ],
+                        if (action != null) ...[
+                          const SizedBox(height: 18),
+                          _ActionButton(action: action),
+                        ],
                         const SizedBox(height: 20),
                         const Divider(),
                         const SizedBox(height: 18),
@@ -159,6 +166,10 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                                 height: 1.65,
                               ),
                         ),
+                        if (action != null) ...[
+                          const SizedBox(height: 22),
+                          _ActionCard(action: action),
+                        ],
                         if (link != null || file != null) ...[
                           const SizedBox(height: 18),
                           Wrap(
@@ -237,5 +248,74 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
       'Dec',
     ];
     return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+}
+
+/// The post's main button ("Apply now", "Register"…), full width.
+class _ActionButton extends StatelessWidget {
+  const _ActionButton({required this.action});
+  final ContentAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            minimumSize: const Size.fromHeight(52),
+            shape: const StadiumBorder(),
+            textStyle: const TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+          onPressed: () => openExternalUrl(context, action.url),
+          icon: const Icon(Icons.open_in_new_rounded),
+          label: Text(action.label),
+        ),
+        if (action.host.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Text(
+            'Opens ${action.host}',
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textMuted, fontSize: 12.5),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// The same button again after the text, in a highlighted box.
+class _ActionCard extends StatelessWidget {
+  const _ActionCard({required this.action});
+  final ContentAction action;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.primaryFaint,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withValues(alpha: .22)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'Ready to take the next step?',
+            style: TextStyle(
+              color: AppColors.textPrimary,
+              fontWeight: FontWeight.w800,
+              fontSize: 16,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _ActionButton(action: action),
+        ],
+      ),
+    );
   }
 }

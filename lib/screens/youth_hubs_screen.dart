@@ -4,6 +4,8 @@ import '../core/api/api_client.dart';
 import '../core/localization/app_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../services/content_service.dart';
+import '../core/utils/external_links.dart';
+import '../models/content_action.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
 import '../widgets/youth_media.dart';
@@ -384,6 +386,19 @@ class _HubCard extends StatelessWidget {
                           color: AppColors.textSecondary,
                           height: 1.4,
                         ),
+                      ),
+                    ],
+                    if (ContentAction.of(item) case final action?) ...[
+                      const SizedBox(height: 10),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          visualDensity: VisualDensity.compact,
+                          shape: const StadiumBorder(),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                        ),
+                        onPressed: () => openExternalUrl(context, action.url),
+                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                        label: Text(action.label),
                       ),
                     ],
                   ],
