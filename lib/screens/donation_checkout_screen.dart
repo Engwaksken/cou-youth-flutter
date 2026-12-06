@@ -6,6 +6,7 @@ import '../core/api/api_client.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/external_links.dart';
 import '../services/donation_checkout_service.dart';
+import '../widgets/payment_status_dialog.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
 
@@ -45,6 +46,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
   int? _gatewayId;
   int? _campaignId;
   int? _activeDonationId;
+  bool _activeIsCheckout = false;
 
   bool _anonymous = false;
   bool _loading = true;
@@ -267,20 +269,29 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
         _activeDonationId = donationId;
         _paymentStatus = status;
         _paymentMessage = checkoutUrl.isNotEmpty
-            ? 'Finish the payment on the page that opened, then come back and tap Refresh status.'
+            ? 'Finish the payment on the page that opened. This screen updates when it is done.'
             : payment['message']?.toString() ??
                   response['message']?.toString() ??
                   _messageForStatus(status);
       });
 
-      if (checkoutUrl.startsWith('https://') ||
-          checkoutUrl.startsWith('http://')) {
+      final isCheckout =
+          checkoutUrl.startsWith('https://') ||
+          checkoutUrl.startsWith('http://');
+      _activeIsCheckout = isCheckout;
+      if (isCheckout) {
         await openExternalUrl(context, checkoutUrl);
-        return;
+        if (!mounted) return;
       }
 
-      if (donationId != null && !_isFinalStatus(status)) {
-        await _pollPaymentStatus(donationId);
+      // A popup waits for the PIN (or the card / bank page), then shows the result.
+      if (donationId != null) {
+        setState(() => _busy = false);
+        await _watchPayment(
+          donationId,
+          initial: donation,
+          checkout: isCheckout,
+        );
       }
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -297,62 +308,59 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
     }
   }
 
-  Future<void> _pollPaymentStatus(int donationId) async {
-    if (_verifying) return;
-
-    setState(() => _verifying = true);
-
+  /// Asks the server for the latest status (it checks with the provider).
+  Future<Map<String, dynamic>> _checkDonation(int donationId) async {
     try {
-      for (var attempt = 0; attempt < 8; attempt++) {
-        if (attempt > 0) {
-          await Future<void>.delayed(const Duration(seconds: 4));
-        }
-
-        if (!mounted || donationId != _activeDonationId) return;
-
-        Map<String, dynamic> donation;
-        try {
-          final verified = await _service.verifyDonation(donationId);
-          donation = _asMap(verified['donation']);
-          if (donation.isEmpty) donation = verified;
-        } on ApiException {
-          donation = await _service.donationStatus(donationId);
-        }
-
-        if (!mounted || donationId != _activeDonationId) return;
-
-        final status =
-            donation['status']?.toString().toLowerCase() ?? 'pending';
-        final receipt = donation['receipt_number']?.toString();
-
-        setState(() {
-          _paymentStatus = status;
-          _receiptNumber = receipt;
-          // Keep the server's wording (e.g. for test payments) once final.
-          if (!_isFinalStatus(status) || _paymentMessage == null) {
-            _paymentMessage = _messageForStatus(status);
-          }
-        });
-
-        if (_isFinalStatus(status)) break;
-      }
-    } on ApiException catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.message;
-          _paymentMessage =
-              'Payment status could not be refreshed automatically.';
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _verifying = false);
+      final verified = await _service.verifyDonation(donationId);
+      final nested = _asMap(verified['donation']);
+      return nested.isEmpty ? verified : nested;
+    } on ApiException {
+      return _service.donationStatus(donationId);
     }
+  }
+
+  Future<void> _watchPayment(
+    int donationId, {
+    Map<String, dynamic>? initial,
+    bool checkout = false,
+  }) async {
+    if (!mounted || _verifying) return;
+    setState(() => _verifying = true);
+    final result = await PaymentStatusDialog.show(
+      context,
+      donationId: donationId,
+      check: _checkDonation,
+      initial: initial,
+      isContribution: _isContribution,
+      checkout: checkout,
+    );
+    if (!mounted) return;
+    setState(() {
+      _verifying = false;
+      if (result == null || donationId != _activeDonationId) return;
+      final status = result.status;
+      final summary = result.donation['summary'];
+      _paymentStatus = status;
+      _receiptNumber =
+          result.donation['receipt_number']?.toString() ?? _receiptNumber;
+      _paymentMessage =
+          summary is Map && '${summary['message'] ?? ''}'.isNotEmpty
+          ? '${summary['message']}'
+          : _messageForStatus(status);
+      if (result.retry) {
+        // Back to the form, ready to try again.
+        _activeDonationId = null;
+        _paymentStatus = null;
+        _paymentMessage = null;
+        _receiptNumber = null;
+      }
+    });
   }
 
   Future<void> _refreshPaymentStatus() async {
     final id = _activeDonationId;
     if (id == null || _verifying) return;
-    await _pollPaymentStatus(id);
+    await _watchPayment(id, checkout: _activeIsCheckout);
   }
 
   Future<void> _showReceipt() async {
@@ -432,19 +440,6 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
       'paid',
       'completed',
     }.contains(status?.toLowerCase());
-  }
-
-  bool _isFinalStatus(String status) {
-    return const {
-      'test_successful',
-      'successful',
-      'paid',
-      'completed',
-      'failed',
-      'cancelled',
-      'canceled',
-      'refunded',
-    }.contains(status.toLowerCase());
   }
 
   String _messageForStatus(String status) {
@@ -677,12 +672,6 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                     ),
                   ),
                 ),
-                if (_verifying)
-                  const SizedBox(
-                    width: 18,
-                    height: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
               ],
             ),
             const SizedBox(height: 8),
