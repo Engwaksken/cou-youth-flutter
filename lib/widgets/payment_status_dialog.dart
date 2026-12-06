@@ -70,7 +70,7 @@ class PaymentStatusResult {
   String get status => '${donation['status'] ?? 'pending'}'.toLowerCase();
 }
 
-enum _State { pending, success, failed, slow }
+enum _State { pending, awaiting, success, failed, slow }
 
 class _PaymentStatusDialogState extends State<PaymentStatusDialog> {
   late Map<String, dynamic> _donation = Map<String, dynamic>.from(
@@ -106,6 +106,8 @@ class _PaymentStatusDialogState extends State<PaymentStatusDialog> {
   _State get _state {
     if (_paid.contains(_status)) return _State.success;
     if (_failed.contains(_status)) return _State.failed;
+    // Merchant code / bank transfer sent: waits for an admin, so stop asking.
+    if (_summary['state'] == 'awaiting') return _State.awaiting;
     return _slow ? _State.slow : _State.pending;
   }
 
@@ -155,6 +157,8 @@ class _PaymentStatusDialogState extends State<PaymentStatusDialog> {
           'title',
           _status == 'failed' ? 'Payment not completed' : 'Payment cancelled',
         );
+      case _State.awaiting:
+        return _text('title', 'Payment sent for confirmation');
       case _State.slow:
         return 'Still waiting for confirmation';
       case _State.pending:
@@ -173,6 +177,12 @@ class _PaymentStatusDialogState extends State<PaymentStatusDialog> {
         return _text(
           'message',
           'The payment was not approved. No money was taken. You can try again.',
+        );
+      case _State.awaiting:
+        return _text(
+          'message',
+          'Thank you! We received your transaction ID. We will confirm your '
+              'payment and email your receipt.',
         );
       case _State.slow:
         return 'We have not heard back from the payment provider yet. If you '
@@ -209,6 +219,10 @@ class _PaymentStatusDialogState extends State<PaymentStatusDialog> {
         const Color(0xFFFEF3F2),
         const Icon(Icons.close_rounded, size: 40, color: AppColors.error),
       ),
+      _State.awaiting => (
+        AppColors.primaryFaint,
+        Icon(Icons.send_rounded, size: 32, color: AppColors.primary),
+      ),
       _State.slow => (
         AppColors.primaryFaint,
         Icon(Icons.hourglass_top_rounded, size: 34, color: AppColors.primary),
@@ -234,6 +248,11 @@ class _PaymentStatusDialogState extends State<PaymentStatusDialog> {
         ),
         ('Paid with', '${_summary['method'] ?? ''}'),
         ('Emailed to', '${_summary['emailed_to'] ?? ''}'),
+      ],
+      if (state == _State.awaiting) ...[
+        ('Transaction ID', '${_summary['payer_reference'] ?? ''}'),
+        ('Paid with', '${_summary['method'] ?? ''}'),
+        ('Status', 'Awaiting confirmation'),
       ],
     ].where((row) => row.$2.trim().isNotEmpty && row.$2 != 'null').toList();
 
@@ -361,7 +380,7 @@ class _PaymentStatusDialogState extends State<PaymentStatusDialog> {
               icon: const Icon(Icons.refresh_rounded),
               label: const Text('Try again'),
             ),
-          if (state == _State.success)
+          if (state == _State.success || state == _State.awaiting)
             FilledButton(onPressed: _close, child: const Text('Done'))
           else
             OutlinedButton(onPressed: _close, child: const Text('Close')),

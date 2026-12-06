@@ -62,6 +62,7 @@ class DonationCheckoutService {
     String? name,
     String? email,
     String? phone,
+    String? payerReference,
     bool anonymous = false,
   }) {
     return api.post('/donations', {
@@ -74,6 +75,9 @@ class DonationCheckoutService {
       if (name != null && name.trim().isNotEmpty) 'donor_name': name.trim(),
       if (email != null && email.trim().isNotEmpty) 'donor_email': email.trim(),
       if (phone != null && phone.trim().isNotEmpty) 'donor_phone': phone.trim(),
+      // Merchant code / bank transfer: the transaction ID from the SMS or slip.
+      if (payerReference != null && payerReference.trim().isNotEmpty)
+        'payer_reference': payerReference.trim(),
     });
   }
 

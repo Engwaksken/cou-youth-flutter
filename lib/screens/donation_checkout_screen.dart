@@ -6,6 +6,7 @@ import '../core/api/api_client.dart';
 import '../core/theme/app_colors.dart';
 import '../core/utils/external_links.dart';
 import '../services/donation_checkout_service.dart';
+import '../widgets/manual_payment_details.dart';
 import '../widgets/payment_status_dialog.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
@@ -39,6 +40,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
   final _name = TextEditingController();
   final _email = TextEditingController();
   final _phone = TextEditingController();
+  final _reference = TextEditingController();
 
   List<Map<String, dynamic>> _gateways = const [];
   List<Map<String, dynamic>> _campaigns = const [];
@@ -76,6 +78,7 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
     _name.dispose();
     _email.dispose();
     _phone.dispose();
+    _reference.dispose();
     super.dispose();
   }
 
@@ -106,6 +109,17 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
         .trim()
         .toUpperCase();
     return currency.length == 3 ? currency : 'UGX';
+  }
+
+  /// Merchant code / bank transfer: the member pays outside the app, then sends
+  /// the transaction ID for an admin to confirm.
+  bool get _isManual =>
+      _selectedGateway['needs_reference'] == true ||
+      '${_selectedGateway['provider'] ?? ''}'.toLowerCase() == 'manual';
+
+  Map<String, dynamic> get _manualDetails {
+    final raw = _selectedGateway['payment_details'];
+    return raw is Map ? Map<String, dynamic>.from(raw) : const {};
   }
 
   bool get _needsPhone => _phoneProviders.contains(
@@ -241,7 +255,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
               gatewayId: _gatewayId!,
               amount: amount,
               currency: _currency,
-              phone: _phone.text,
+              phone: _isManual ? null : _phone.text,
+              payerReference: _isManual ? _reference.text : null,
             )
           : await _service.donate(
               campaignId: _campaignId,
@@ -250,7 +265,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
               currency: _currency,
               name: _anonymous ? null : _name.text,
               email: _anonymous ? null : _email.text,
-              phone: _phone.text,
+              phone: _isManual ? null : _phone.text,
+              payerReference: _isManual ? _reference.text : null,
               anonymous: _anonymous,
             );
 
@@ -859,21 +875,37 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                         },
                       ),
                       const SizedBox(height: 12),
-                      TextFormField(
-                        controller: _phone,
-                        keyboardType: TextInputType.phone,
-                        decoration: InputDecoration(
-                          labelText: _needsPhone
-                              ? 'Mobile money number'
-                              : 'Phone number (optional)',
-                          hintText: '07XXXXXXXX',
-                          prefixIcon: const Icon(Icons.phone_outlined),
+                      if (_isManual) ...[
+                        ManualPaymentDetails(details: _manualDetails),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _reference,
+                          textInputAction: TextInputAction.done,
+                          decoration: const InputDecoration(
+                            labelText: 'Transaction ID / payment reference',
+                            hintText: 'From your Mobile Money SMS or bank slip',
+                            prefixIcon: Icon(Icons.receipt_long_outlined),
+                          ),
+                          validator: (value) => (value ?? '').trim().isEmpty
+                              ? 'Enter the transaction ID so we can find your payment.'
+                              : null,
                         ),
-                        validator: (value) =>
-                            _needsPhone && (value ?? '').trim().isEmpty
-                            ? 'Enter the mobile money number that will approve the payment.'
-                            : null,
-                      ),
+                      ] else
+                        TextFormField(
+                          controller: _phone,
+                          keyboardType: TextInputType.phone,
+                          decoration: InputDecoration(
+                            labelText: _needsPhone
+                                ? 'Mobile money number'
+                                : 'Phone number (optional)',
+                            hintText: '07XXXXXXXX',
+                            prefixIcon: const Icon(Icons.phone_outlined),
+                          ),
+                          validator: (value) =>
+                              _needsPhone && (value ?? '').trim().isEmpty
+                              ? 'Enter the mobile money number that will approve the payment.'
+                              : null,
+                        ),
                       const SizedBox(height: 8),
                       if (!_isContribution) ...[
                         SwitchListTile.adaptive(
