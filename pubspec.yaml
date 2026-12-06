@@ -2,7 +2,7 @@ name: cou_youth_mobile
 description: "Church of Uganda Youth Platform mobile application."
 publish_to: 'none'
 
-version: 1.3.5+10
+version: 1.3.5+11
 
 environment:
   sdk: ^3.12.0
