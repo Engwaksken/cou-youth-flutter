@@ -5,6 +5,7 @@ import '../core/api/api_config.dart';
 import '../core/theme/app_colors.dart';
 import '../services/course_service.dart';
 import '../services/quiz_service.dart';
+import '../widgets/youth_media.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
 import 'lesson_screen.dart';
@@ -190,10 +191,22 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final passMark = CourseJson.asInt(course['pass_mark']) ?? 70;
     final nextIndex = lessons.indexWhere((l) => l['is_completed'] != true);
     final hasExam = summary?['has_exam'] == true || exams.isNotEmpty;
+    final cover = MediaUrl.courseImage(course);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
       children: [
+        if (cover != null) ...[
+          AspectRatio(
+            aspectRatio: 16 / 9,
+            child: YouthNetworkImage(
+              url: cover,
+              borderRadius: BorderRadius.circular(16),
+              fallbackIcon: Icons.menu_book_outlined,
+            ),
+          ),
+          const SizedBox(height: 14),
+        ],
         Card(
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -444,10 +457,7 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
           for (final quiz in quizzes)
             Card(
               child: ListTile(
-                leading: Icon(
-                  Icons.quiz_outlined,
-                  color: AppColors.primary,
-                ),
+                leading: Icon(Icons.quiz_outlined, color: AppColors.primary),
                 title: Text(
                   '${quiz['title'] ?? 'Quiz'}',
                   style: const TextStyle(fontWeight: FontWeight.w700),

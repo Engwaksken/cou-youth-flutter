@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 import '../core/api/api_client.dart';
 import '../core/theme/app_colors.dart';
 import '../services/content_service.dart';
+import '../core/utils/external_links.dart';
+import '../widgets/youth_media.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
 
@@ -69,11 +71,23 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
           final body = _plainText('${item['body'] ?? item['content'] ?? ''}');
           final type = '${item['type'] ?? 'resource'}'.replaceAll('_', ' ');
           final published = item['published_at'] ?? item['created_at'];
+          final hasMedia =
+              MediaUrl.image(item) != null ||
+              MediaUrl.video(item) != null ||
+              MediaUrl.externalVideo(item) != null;
+          final link = MediaUrl.externalVideo(item) == null
+              ? MediaUrl.resolve(item['external_url'])
+              : null;
+          final file = MediaUrl.resolve(item['file_url'] ?? item['file_path']);
 
           return SelectionArea(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
               children: [
+                if (hasMedia) ...[
+                  ContentMediaView(item: item),
+                  const SizedBox(height: 14),
+                ],
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
@@ -113,9 +127,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                         const SizedBox(height: 16),
                         Text(
                           title,
-                          style: Theme.of(context)
-                              .textTheme
-                              .headlineSmall
+                          style: Theme.of(context).textTheme.headlineSmall
                               ?.copyWith(
                                 color: AppColors.textPrimary,
                                 fontWeight: FontWeight.w800,
@@ -126,9 +138,7 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                           const SizedBox(height: 14),
                           Text(
                             summary,
-                            style: Theme.of(context)
-                                .textTheme
-                                .titleMedium
+                            style: Theme.of(context).textTheme.titleMedium
                                 ?.copyWith(
                                   color: AppColors.textSecondary,
                                   height: 1.5,
@@ -143,11 +153,35 @@ class _ContentDetailScreenState extends State<ContentDetailScreen> {
                           body.isEmpty
                               ? 'No additional details are available.'
                               : body,
-                          style: Theme.of(context).textTheme.bodyLarge?.copyWith(
+                          style: Theme.of(context).textTheme.bodyLarge
+                              ?.copyWith(
                                 color: AppColors.textPrimary,
                                 height: 1.65,
                               ),
                         ),
+                        if (link != null || file != null) ...[
+                          const SizedBox(height: 18),
+                          Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              if (link != null)
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      openExternalUrl(context, link),
+                                  icon: const Icon(Icons.open_in_new_rounded),
+                                  label: const Text('Open link'),
+                                ),
+                              if (file != null)
+                                OutlinedButton.icon(
+                                  onPressed: () =>
+                                      openExternalUrl(context, file),
+                                  icon: const Icon(Icons.attach_file_rounded),
+                                  label: const Text('Open attachment'),
+                                ),
+                            ],
+                          ),
+                        ],
                       ],
                     ),
                   ),

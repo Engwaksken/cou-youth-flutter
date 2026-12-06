@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'youth_media.dart';
+
 import '../core/theme/app_colors.dart';
 
 /// Section heading used above grouped rows and grids.
@@ -89,6 +91,7 @@ class YouthListRow extends StatelessWidget {
     this.trailing,
     this.destructive = false,
     this.subtitleMaxLines = 2,
+    this.imageUrl,
   });
 
   final IconData icon;
@@ -99,6 +102,9 @@ class YouthListRow extends StatelessWidget {
   final bool destructive;
   final int subtitleMaxLines;
 
+  /// A picture shown in place of [icon] when given.
+  final String? imageUrl;
+
   @override
   Widget build(BuildContext context) {
     final color = destructive ? AppColors.error : AppColors.primary;
@@ -106,16 +112,26 @@ class YouthListRow extends StatelessWidget {
       onTap: onTap,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
       minVerticalPadding: 10,
-      leading: Container(
-        width: 40,
-        height: 40,
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: destructive ? const Color(0xFFFDECEA) : AppColors.primaryLight,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(icon, color: color, size: 21),
-      ),
+      leading: imageUrl != null
+          ? YouthNetworkImage(
+              url: imageUrl!,
+              width: 40,
+              height: 40,
+              borderRadius: BorderRadius.circular(12),
+              fallbackIcon: icon,
+            )
+          : Container(
+              width: 40,
+              height: 40,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: destructive
+                    ? const Color(0xFFFDECEA)
+                    : AppColors.primaryLight,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 21),
+            ),
       title: Text(
         title,
         style: TextStyle(

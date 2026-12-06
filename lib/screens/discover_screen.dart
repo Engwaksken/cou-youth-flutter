@@ -6,6 +6,7 @@ import '../services/content_service.dart';
 import '../widgets/youth_list_group.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
+import '../widgets/youth_media.dart';
 import 'content_detail_screen.dart';
 
 class DiscoverScreen extends StatefulWidget {
@@ -215,6 +216,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                         count: items.length,
                         child: YouthListRow(
                           icon: _iconForType(type),
+                          imageUrl: MediaUrl.image(item),
                           title: '${item['title'] ?? 'Youth resource'}',
                           subtitle: summary.isEmpty ? _labelForType(type) : summary,
                           onTap: id == null

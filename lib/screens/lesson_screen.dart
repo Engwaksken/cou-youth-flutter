@@ -7,6 +7,7 @@ import '../core/utils/external_links.dart';
 import '../services/course_service.dart';
 import '../services/quiz_service.dart';
 import '../widgets/lesson_assignment_card.dart';
+import '../widgets/youth_media.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import 'quiz_screen.dart';
 
@@ -164,7 +165,10 @@ class _LessonScreenState extends State<LessonScreen> {
               text: CourseJson.plain(lesson['body']),
             ),
           for (final section in first) _Section(section: section),
-          if (fileUrl.isNotEmpty || linkUrl.isNotEmpty)
+          if (_inlineMedia(mediaType, fileUrl, linkUrl) case final media?) ...[
+            media,
+            const SizedBox(height: 12),
+          ] else if (fileUrl.isNotEmpty || linkUrl.isNotEmpty)
             Card(
               child: ListTile(
                 leading: Icon(
@@ -198,10 +202,7 @@ class _LessonScreenState extends State<LessonScreen> {
             Card(
               color: AppColors.primaryFaint,
               child: ListTile(
-                leading: Icon(
-                  Icons.quiz_outlined,
-                  color: AppColors.primary,
-                ),
+                leading: Icon(Icons.quiz_outlined, color: AppColors.primary),
                 title: const Text(
                   'Lesson quiz',
                   style: TextStyle(fontWeight: FontWeight.w800),
@@ -281,6 +282,36 @@ class _LessonScreenState extends State<LessonScreen> {
         ],
       ),
     );
+  }
+
+  /// Lesson pictures and videos shown in the lesson itself, or null for media
+  /// that opens outside the app (PDFs, documents, audio, web pages).
+  Widget? _inlineMedia(String type, String fileUrl, String linkUrl) {
+    final file = MediaUrl.resolve(fileUrl);
+    if (file != null && type == 'image') {
+      return GestureDetector(
+        onTap: () => showFullScreenImage(context, file),
+        child: YouthNetworkImage(
+          url: file,
+          fit: BoxFit.contain,
+          borderRadius: BorderRadius.circular(16),
+        ),
+      );
+    }
+    if (file != null && type == 'video') {
+      return YouthVideoPlayer(key: ValueKey(file), url: file);
+    }
+    final link = MediaUrl.resolve(linkUrl);
+    if (file == null && link != null) {
+      final thumb = MediaUrl.youtubeThumbnail(link);
+      if (thumb != null) {
+        return ContentMediaView(
+          key: ValueKey(link),
+          item: {'external_url': link, 'embed_url': link, 'image_url': thumb},
+        );
+      }
+    }
+    return null;
   }
 
   IconData _mediaIcon(String type) => switch (type) {

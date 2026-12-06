@@ -32,6 +32,8 @@
 	<string>Use Face ID or device biometrics to securely sign in to COU Youth App.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Allow camera access so you can take a new profile photo.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Your location is used to find Church of Uganda churches near you.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Microphone access is only used if you record a video to share in the app.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

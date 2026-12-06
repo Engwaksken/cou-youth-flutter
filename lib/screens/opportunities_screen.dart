@@ -6,6 +6,7 @@ import '../core/theme/app_colors.dart';
 import '../services/content_service.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
+import '../widgets/youth_media.dart';
 import 'content_detail_screen.dart';
 
 class OpportunitiesScreen extends StatefulWidget {
@@ -217,12 +218,10 @@ class _OpportunityCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(15)),
-                child: Icon(Icons.work_outline, color: AppColors.primary),
+              YouthThumbnail(
+                url: MediaUrl.image(item),
+                icon: Icons.work_outline,
+                size: 64,
               ),
               const SizedBox(width: 14),
               Expanded(

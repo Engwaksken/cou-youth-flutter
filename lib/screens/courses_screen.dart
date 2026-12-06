@@ -4,6 +4,7 @@ import '../core/api/api_config.dart';
 import '../core/localization/module_strings.dart';
 import '../core/theme/app_colors.dart';
 import '../services/course_service.dart';
+import '../widgets/youth_media.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
 import 'course_detail_screen.dart';
@@ -223,22 +224,16 @@ class _CourseCard extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 50,
-                height: 50,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: completed
-                      ? AppColors.success.withValues(alpha: .12)
-                      : AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  completed
-                      ? Icons.workspace_premium_outlined
-                      : Icons.menu_book_outlined,
-                  color: completed ? AppColors.success : AppColors.primary,
-                ),
+              YouthThumbnail(
+                url: MediaUrl.courseImage(course),
+                size: 56,
+                background: completed
+                    ? AppColors.success.withValues(alpha: .12)
+                    : AppColors.primaryLight,
+                iconColor: completed ? AppColors.success : AppColors.primary,
+                icon: completed
+                    ? Icons.workspace_premium_outlined
+                    : Icons.menu_book_outlined,
               ),
               const SizedBox(width: 14),
               Expanded(
