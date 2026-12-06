@@ -19,6 +19,16 @@ Future<void> openExternalUrl(BuildContext context, String url) async {
   }
 }
 
+/// Opens a web page inside the app (Chrome Custom Tab / Safari view), falling
+/// back to the system browser.
+Future<void> openInAppBrowser(BuildContext context, String url) async {
+  final opened = await launchUrl(
+    Uri.parse(url),
+    mode: LaunchMode.inAppBrowserView,
+  ).catchError((_) => false);
+  if (!opened && context.mounted) await openExternalUrl(context, url);
+}
+
 Future<void> openPrivacyPolicy(BuildContext context) =>
     openExternalUrl(context, AppConfig.privacyPolicyUrl);
 

@@ -123,7 +123,7 @@ void main() {
 
     await tester.tap(find.text('Youth Conference 2026'));
     await tester.pumpAndSettle();
-    expect(find.text('Certificate of attendance'), findsWidgets);
+    expect(find.text('Certificate of Attendance'), findsOneWidget);
     expect(find.textContaining('Cathedral Hall'), findsOneWidget);
 
     await tester.tap(find.text('Download PDF'));

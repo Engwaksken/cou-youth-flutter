@@ -46,7 +46,7 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
     try {
       final links = await _service.links(certificate);
       if (!mounted) return;
-      final open = widget.openUrl ?? openExternalUrl;
+      final open = widget.openUrl ?? (pdf ? openExternalUrl : openInAppBrowser);
       await open(context, pdf ? links.pdfUrl : links.viewUrl);
     } on ApiException catch (e) {
       if (!mounted) return;
@@ -66,84 +66,53 @@ class _CertificatesScreenState extends State<CertificatesScreen> {
       builder: (sheetContext) {
         return SafeArea(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _KindIcon(kind: certificate.kind),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            certificate.title,
-                            style: Theme.of(sheetContext).textTheme.titleLarge
-                                ?.copyWith(
-                                  color: AppColors.textPrimary,
-                                  fontWeight: FontWeight.w800,
-                                ),
+                    _CertificatePreview(certificate: certificate),
+                    const SizedBox(height: 18),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: () {
+                              Navigator.of(sheetContext).pop();
+                              _open(certificate, pdf: false);
+                            },
+                            icon: const Icon(Icons.visibility_outlined),
+                            label: const Text('View'),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            certificate.label,
-                            style: const TextStyle(
-                              color: AppColors.textSecondary,
-                            ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: () {
+                              Navigator.of(sheetContext).pop();
+                              _open(certificate, pdf: true);
+                            },
+                            icon: const Icon(Icons.download_rounded),
+                            label: const Text('Download PDF'),
                           ),
-                        ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    const Text(
+                      'View shows the full certificate, ready to print or share.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: AppColors.textMuted,
+                        fontSize: 12.5,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
-                if (certificate.details != null)
-                  _DetailRow(label: 'Event', value: certificate.details!),
-                _DetailRow(
-                  label: 'Certificate number',
-                  value: certificate.number.isEmpty ? '—' : certificate.number,
-                ),
-                _DetailRow(
-                  label: 'Issued',
-                  value: certificate.issuedAt == null
-                      ? '—'
-                      : formatCertificateDate(certificate.issuedAt!),
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          _open(certificate, pdf: false);
-                        },
-                        icon: const Icon(Icons.visibility_outlined),
-                        label: const Text('View'),
-                      ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: FilledButton.icon(
-                        onPressed: () {
-                          Navigator.of(sheetContext).pop();
-                          _open(certificate, pdf: true);
-                        },
-                        icon: const Icon(Icons.download_rounded),
-                        label: const Text('Download PDF'),
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                const Text(
-                  'Opens in your browser, where you can also print or share it.',
-                  style: TextStyle(color: AppColors.textMuted, fontSize: 12.5),
-                ),
-              ],
+              ),
             ),
           ),
         );
@@ -330,37 +299,177 @@ class _KindIcon extends StatelessWidget {
   }
 }
 
-class _DetailRow extends StatelessWidget {
-  const _DetailRow({required this.label, required this.value});
+/// A small, centred certificate: double frame, heading, title and details,
+/// like the printed one.
+class _CertificatePreview extends StatelessWidget {
+  const _CertificatePreview({required this.certificate});
 
-  final String label;
-  final String value;
+  final MemberCertificate certificate;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 6),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 130,
-            child: Text(
-              label,
-              style: const TextStyle(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(color: AppColors.textSecondary),
-            ),
+    const gold = Color(0xFFC9A227);
+    final theme = Theme.of(context).textTheme;
+    // "Certificate of attendance" -> "Certificate of Attendance".
+    final words = certificate.label.split(' ').where((w) => w.isNotEmpty);
+    final heading = [
+      for (final (i, w) in words.indexed)
+        i == 0 || w.length > 2 ? '${w[0].toUpperCase()}${w.substring(1)}' : w,
+    ].join(' ');
+
+    return Container(
+      padding: const EdgeInsets.all(6),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: AppColors.primary, width: 3),
+        borderRadius: BorderRadius.circular(6),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x22101828),
+            blurRadius: 24,
+            offset: Offset(0, 10),
           ),
         ],
       ),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
+        decoration: BoxDecoration(
+          border: Border.all(color: gold, width: 1),
+          borderRadius: BorderRadius.circular(3),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              certificate.isEvent
+                  ? Icons.event_available_outlined
+                  : Icons.workspace_premium_outlined,
+              color: gold,
+              size: 34,
+              semanticLabel: certificate.isEvent
+                  ? 'Event certificate'
+                  : 'Course certificate',
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'CHURCH OF UGANDA YOUTH',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: AppColors.primary,
+                fontSize: 10.5,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 2.4,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              heading,
+              textAlign: TextAlign.center,
+              style: theme.titleLarge?.copyWith(
+                color: AppColors.primary,
+                fontFamily: 'serif',
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+            Container(
+              width: 90,
+              height: 1.5,
+              margin: const EdgeInsets.symmetric(vertical: 10),
+              color: gold,
+            ),
+            Text(
+              certificate.isEvent ? 'for attending' : 'for completing',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: AppColors.textSecondary,
+                fontStyle: FontStyle.italic,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              certificate.title,
+              textAlign: TextAlign.center,
+              style: theme.titleMedium?.copyWith(
+                color: AppColors.textPrimary,
+                fontFamily: 'serif',
+                fontWeight: FontWeight.w800,
+                height: 1.3,
+              ),
+            ),
+            if (certificate.details != null) ...[
+              const SizedBox(height: 6),
+              Text(
+                certificate.details!,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12.5,
+                  height: 1.4,
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: _Stamp(
+                    label: 'Issued',
+                    value: certificate.issuedAt == null
+                        ? '—'
+                        : formatCertificateDate(certificate.issuedAt!),
+                  ),
+                ),
+                Container(width: 1, height: 30, color: AppColors.border),
+                Expanded(
+                  child: _Stamp(
+                    label: 'Certificate No.',
+                    value: certificate.number.isEmpty
+                        ? '—'
+                        : certificate.number,
+                    mono: true,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Stamp extends StatelessWidget {
+  const _Stamp({required this.label, required this.value, this.mono = false});
+
+  final String label;
+  final String value;
+  final bool mono;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Text(
+          label.toUpperCase(),
+          style: const TextStyle(
+            color: AppColors.textMuted,
+            fontSize: 9.5,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1,
+          ),
+        ),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: AppColors.textPrimary,
+            fontSize: 12.5,
+            fontWeight: FontWeight.w700,
+            fontFamily: mono ? 'monospace' : null,
+          ),
+        ),
+      ],
     );
   }
 }

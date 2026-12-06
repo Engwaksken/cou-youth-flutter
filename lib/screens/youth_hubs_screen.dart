@@ -29,7 +29,9 @@ class _YouthHubsScreenState extends State<YouthHubsScreen> {
   @override
   void initState() {
     super.initState();
-    _type = _types.contains(widget.initialType) ? widget.initialType : 'mission';
+    _type = _types.contains(widget.initialType)
+        ? widget.initialType
+        : 'mission';
     _future = _load();
   }
 
@@ -65,7 +67,8 @@ class _YouthHubsScreenState extends State<YouthHubsScreen> {
     setState(() => _future = _load());
   }
 
-  int? _asInt(dynamic value) => value is int ? value : int.tryParse(value?.toString() ?? '');
+  int? _asInt(dynamic value) =>
+      value is int ? value : int.tryParse(value?.toString() ?? '');
 
   @override
   Widget build(BuildContext context) {
@@ -93,7 +96,9 @@ class _YouthHubsScreenState extends State<YouthHubsScreen> {
                 hintText: strings.text('search_youth_hubs'),
                 prefixIcon: const Icon(Icons.search_rounded),
                 suffixIcon: IconButton(
-                  tooltip: _search.text.isEmpty ? strings.text('search') : 'Clear',
+                  tooltip: _search.text.isEmpty
+                      ? strings.text('search')
+                      : 'Clear',
                   onPressed: () {
                     if (_search.text.isEmpty) {
                       _searchNow();
@@ -102,7 +107,11 @@ class _YouthHubsScreenState extends State<YouthHubsScreen> {
                       _searchNow();
                     }
                   },
-                  icon: Icon(_search.text.isEmpty ? Icons.arrow_forward_rounded : Icons.close_rounded),
+                  icon: Icon(
+                    _search.text.isEmpty
+                        ? Icons.arrow_forward_rounded
+                        : Icons.close_rounded,
+                  ),
                 ),
               ),
             ),
@@ -141,13 +150,19 @@ class _YouthHubsScreenState extends State<YouthHubsScreen> {
               future: _future,
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const SizedBox(height: 280, child: YouthLoading(label: 'Loading youth hub content…'));
+                  return const SizedBox(
+                    height: 280,
+                    child: YouthLoading(label: 'Loading youth hub content…'),
+                  );
                 }
                 if (snapshot.hasError) {
                   final message = snapshot.error is ApiException
                       ? (snapshot.error as ApiException).message
                       : strings.text('youth_hubs_load_failed');
-                  return SizedBox(height: 320, child: YouthErrorState(message: message, onRetry: _refresh));
+                  return SizedBox(
+                    height: 320,
+                    child: YouthErrorState(message: message, onRetry: _refresh),
+                  );
                 }
                 final items = snapshot.data ?? const <Map<String, dynamic>>[];
                 if (items.isEmpty) {
@@ -156,7 +171,8 @@ class _YouthHubsScreenState extends State<YouthHubsScreen> {
                     child: YouthEmptyState(
                       icon: _iconFor(_type),
                       title: strings.text('no_youth_hub_items'),
-                      message: 'New youth hub content will appear here when published.',
+                      message:
+                          'New youth hub content will appear here when published.',
                     ),
                   );
                 }
@@ -171,7 +187,10 @@ class _YouthHubsScreenState extends State<YouthHubsScreen> {
                           if (id == null) return;
                           Navigator.of(context).push(
                             MaterialPageRoute<void>(
-                              builder: (_) => ContentDetailScreen(contentId: id, initialContent: items[index]),
+                              builder: (_) => ContentDetailScreen(
+                                contentId: id,
+                                initialContent: items[index],
+                              ),
                             ),
                           );
                         },
@@ -189,11 +208,11 @@ class _YouthHubsScreenState extends State<YouthHubsScreen> {
   }
 
   static IconData _iconFor(String type) => switch (type) {
-        'mission' => Icons.public_outlined,
-        'talent' => Icons.auto_awesome_outlined,
-        'youth_business' => Icons.storefront_outlined,
-        _ => Icons.article_outlined,
-      };
+    'mission' => Icons.public_outlined,
+    'talent' => Icons.auto_awesome_outlined,
+    'youth_business' => Icons.storefront_outlined,
+    _ => Icons.article_outlined,
+  };
 }
 
 class _Header extends StatelessWidget {
@@ -223,18 +242,36 @@ class _Header extends StatelessWidget {
           width: 48,
           height: 48,
           alignment: Alignment.center,
-          decoration: BoxDecoration(color: AppColors.primaryLight, borderRadius: BorderRadius.circular(15)),
-          child: Icon(_YouthHubsScreenState._iconFor(type), color: AppColors.primary),
+          decoration: BoxDecoration(
+            color: AppColors.primaryLight,
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Icon(
+            _YouthHubsScreenState._iconFor(type),
+            color: AppColors.primary,
+          ),
         ),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(title, style: Theme.of(context).textTheme.titleLarge?.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.w800)),
+              Text(
+                title,
+                style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                  color: AppColors.textPrimary,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
               if (subtitle.isNotEmpty) ...[
                 const SizedBox(height: 4),
-                Text(subtitle, style: const TextStyle(color: AppColors.textSecondary, height: 1.4)),
+                Text(
+                  subtitle,
+                  style: const TextStyle(
+                    color: AppColors.textSecondary,
+                    height: 1.4,
+                  ),
+                ),
               ],
             ],
           ),
@@ -244,26 +281,59 @@ class _Header extends StatelessWidget {
   }
 }
 
-class _HubChip extends StatelessWidget {
-  const _HubChip({required this.label, required this.icon, required this.selected, required this.onSelected});
+/// A Missions / Talent Hub / Youth Businesses tab. Text and icon turn white
+/// whenever the chip is filled: selected, hovered, pressed or focused.
+class _HubChip extends StatefulWidget {
+  const _HubChip({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onSelected,
+  });
   final String label;
   final IconData icon;
   final bool selected;
   final VoidCallback onSelected;
 
   @override
+  State<_HubChip> createState() => _HubChipState();
+}
+
+class _HubChipState extends State<_HubChip> {
+  bool _hovered = false;
+  bool _pressed = false;
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
-    final foreground = selected ? Colors.white : AppColors.primaryDark;
-    return ChoiceChip(
-      avatar: Icon(icon, size: 18, color: foreground),
-      label: Text(
-        label,
-        style: TextStyle(color: foreground, fontWeight: FontWeight.w700),
+    final active = widget.selected || _hovered || _pressed || _focused;
+    final foreground = active ? Colors.white : AppColors.primaryDark;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() => _hovered = false),
+      child: Listener(
+        onPointerDown: (_) => setState(() => _pressed = true),
+        onPointerUp: (_) => setState(() => _pressed = false),
+        onPointerCancel: (_) => setState(() => _pressed = false),
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: (focused) => setState(() => _focused = focused),
+          child: ChoiceChip(
+            avatar: Icon(widget.icon, size: 18, color: foreground),
+            label: Text(
+              widget.label,
+              style: TextStyle(color: foreground, fontWeight: FontWeight.w700),
+            ),
+            selected: widget.selected,
+            showCheckmark: false,
+            color: WidgetStatePropertyAll(
+              active ? AppColors.primary : AppColors.primaryLight,
+            ),
+            onSelected: (_) => widget.onSelected(),
+          ),
+        ),
       ),
-      selected: selected,
-      selectedColor: AppColors.primary,
-      checkmarkColor: Colors.white,
-      onSelected: (_) => onSelected(),
     );
   }
 }
@@ -297,15 +367,32 @@ class _HubCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800)),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        color: AppColors.textPrimary,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
                     if (summary.isNotEmpty) ...[
                       const SizedBox(height: 6),
-                      Text(summary, maxLines: 3, overflow: TextOverflow.ellipsis, style: const TextStyle(color: AppColors.textSecondary, height: 1.4)),
+                      Text(
+                        summary,
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          height: 1.4,
+                        ),
+                      ),
                     ],
                   ],
                 ),
               ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: AppColors.textMuted,
+              ),
             ],
           ),
         ),

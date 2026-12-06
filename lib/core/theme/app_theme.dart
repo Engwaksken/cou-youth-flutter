@@ -3,6 +3,12 @@ import 'package:flutter/material.dart';
 import '../accessibility/accessibility_controller.dart';
 import 'app_colors.dart';
 
+bool _chipActive(Set<WidgetState> states) =>
+    states.contains(WidgetState.selected) ||
+    states.contains(WidgetState.hovered) ||
+    states.contains(WidgetState.pressed) ||
+    states.contains(WidgetState.focused);
+
 ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
   final scheme = accessibility.highContrast
       ? const ColorScheme.light(
@@ -38,10 +44,10 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
       centerTitle: false,
       elevation: 0,
       scrolledUnderElevation: 0,
-      backgroundColor:
-          accessibility.highContrast ? Colors.white : AppColors.primary,
-      foregroundColor:
-          accessibility.highContrast ? Colors.black : Colors.white,
+      backgroundColor: accessibility.highContrast
+          ? Colors.white
+          : AppColors.primary,
+      foregroundColor: accessibility.highContrast ? Colors.black : Colors.white,
       iconTheme: IconThemeData(
         color: accessibility.highContrast ? Colors.black : Colors.white,
       ),
@@ -62,9 +68,7 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: accessibility.highContrast
-              ? Colors.black
-              : AppColors.border,
+          color: accessibility.highContrast ? Colors.black : AppColors.border,
         ),
       ),
     ),
@@ -148,9 +152,7 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
         minimumSize: const WidgetStatePropertyAll(Size(44, 48)),
         foregroundColor: WidgetStatePropertyAll(AppColors.primary),
         backgroundColor: const WidgetStatePropertyAll(Colors.white),
-        side: WidgetStatePropertyAll(
-          BorderSide(color: AppColors.primary),
-        ),
+        side: WidgetStatePropertyAll(BorderSide(color: AppColors.primary)),
         shape: WidgetStatePropertyAll(
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
@@ -205,13 +207,24 @@ ThemeData buildYouthTheme(AccessibilitySettings accessibility) {
       textColor: AppColors.textPrimary,
       contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 4),
     ),
+    // Chips (filters and tabs) fill with the main colour and turn their text
+    // white when selected, hovered, pressed or focused.
     chipTheme: ChipThemeData(
-      backgroundColor: AppColors.primaryLight,
-      selectedColor: AppColors.primary,
+      color: WidgetStateProperty.resolveWith(
+        (states) => states.contains(WidgetState.disabled)
+            ? AppColors.primaryLight.withValues(alpha: .5)
+            : _chipActive(states)
+            ? AppColors.primary
+            : AppColors.primaryLight,
+      ),
       labelStyle: TextStyle(
-        color: AppColors.primaryDark,
+        color: WidgetStateColor.resolveWith(
+          (states) =>
+              _chipActive(states) ? Colors.white : AppColors.primaryDark,
+        ),
         fontWeight: FontWeight.w700,
       ),
+      checkmarkColor: Colors.white,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(30)),
       side: BorderSide.none,
     ),
