@@ -6,16 +6,19 @@ import '../services/auth_recovery_service.dart';
 import '../widgets/brand_header.dart';
 
 class AuthRecoveryScreen extends StatefulWidget {
-  const AuthRecoveryScreen({super.key, required this.onSignedIn});
+  const AuthRecoveryScreen({super.key, required this.onSignedIn, this.service});
 
   final VoidCallback onSignedIn;
+
+  /// Stands in for the real service in tests.
+  final AuthRecoveryService? service;
 
   @override
   State<AuthRecoveryScreen> createState() => _AuthRecoveryScreenState();
 }
 
 class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
-  final AuthRecoveryService _service = AuthRecoveryService();
+  late final AuthRecoveryService _service = widget.service ?? AuthRecoveryService();
   final _email = TextEditingController();
   final _code = TextEditingController();
   final _password = TextEditingController();
@@ -80,12 +83,22 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
         setState(() {
           _codeSent = true;
           _message = _otpMode
-              ? 'If the account exists, a sign-in code has been sent.'
-              : 'If the account exists, a password reset code has been sent.';
+              ? 'A sign-in code has been sent to ${_email.text.trim()}.'
+              : 'A password reset code has been sent to ${_email.text.trim()}.';
         });
       }
     } on ApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      // No account with this email: say so under the field, and send nothing.
+      final emailError = _firstError(e.data, 'email');
+      if (mounted) {
+        setState(() {
+          if (emailError != null) {
+            _fieldErrors = {'email': emailError};
+          } else {
+            _error = e.message;
+          }
+        });
+      }
     } catch (_) {
       if (mounted) {
         setState(
@@ -155,6 +168,16 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// The first validation message the server gave for [field], if any.
+  static String? _firstError(Map<String, dynamic>? data, String field) {
+    final errors = data?['errors'];
+    if (errors is! Map) return null;
+    final messages = errors[field];
+    if (messages is List && messages.isNotEmpty) return '${messages.first}';
+    if (messages is String && messages.isNotEmpty) return messages;
+    return null;
   }
 
   void _clearFieldError(String field) {
