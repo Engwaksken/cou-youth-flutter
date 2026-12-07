@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.4.2 (build 19), 7 December 2026
+## 1.4.2 (build 25), 7 December 2026
 
 Needs the platform update from 7 December 2026 (course departments and tutors). Deploy the website and run its migrations first.
 
