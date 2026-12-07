@@ -96,6 +96,26 @@ class CourseJson {
             .toList()
       : <Map<String, dynamic>>[];
 
+  /// The course's department name, or '' when it has none.
+  static String department(Map<String, dynamic> course) {
+    final department = course['department'];
+    return department is Map ? plain(department['name']) : '';
+  }
+
+  /// The course's tutors: names, with a photo URL when they have one.
+  static List<({String name, String? photoUrl})> tutors(
+    Map<String, dynamic> course,
+  ) => [
+    for (final tutor in list(course['tutors']))
+      if (plain(tutor['name']).isNotEmpty)
+        (
+          name: plain(tutor['name']),
+          photoUrl: plain(tutor['photo_url']).isEmpty
+              ? null
+              : plain(tutor['photo_url']),
+        ),
+  ];
+
   static String plain(dynamic value) => '${value ?? ''}'
       .replaceAll(RegExp(r'<[^>]*>'), '')
       .replaceAll('&nbsp;', ' ')

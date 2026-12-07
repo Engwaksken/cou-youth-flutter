@@ -284,6 +284,12 @@ class _CourseCard extends StatelessWidget {
                             icon: Icons.list_alt,
                             color: AppColors.primary,
                           ),
+                        if (CourseJson.department(course).isNotEmpty)
+                          _Badge(
+                            label: CourseJson.department(course),
+                            icon: Icons.account_tree_outlined,
+                            color: AppColors.primary,
+                          ),
                         // "Free", or the tuition of a paid course.
                         if ('${course['tuition_label'] ?? ''}'.isNotEmpty)
                           _Badge(

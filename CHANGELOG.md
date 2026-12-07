@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.4.2 (build 19), 7 December 2026
+
+Needs the platform update from 7 December 2026 (course departments and tutors). Deploy the website and run its migrations first.
+
+### New
+- **Course departments and tutors.** Courses show their department, e.g. Bible Study, and the course screen shows who your tutor is.
+
+### Changed
+- Forgot password and "sign in with a code" tell you when no account has that email, under the email field, instead of saying a code may have been sent. When it is found, the message names the address the code went to.
+
 ## 1.4.1 (build 18), 7 December 2026
 
 Needs the platform update from 7 December 2026 (course tuition). Deploy the website and run its migrations first.

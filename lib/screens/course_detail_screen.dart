@@ -270,6 +270,8 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
         : null;
     final tuitionLabel =
         '${tuition?['label'] ?? course['tuition_label'] ?? ''}'.trim();
+    final department = CourseJson.department(course);
+    final tutors = CourseJson.tutors(course);
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
@@ -358,6 +360,14 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                         avatar: const Icon(Icons.event_outlined, size: 16),
                         label: Text(period),
                       ),
+                    if (department.isNotEmpty)
+                      Chip(
+                        avatar: const Icon(
+                          Icons.account_tree_outlined,
+                          size: 16,
+                        ),
+                        label: Text(department),
+                      ),
                     if (tuitionLabel.isNotEmpty)
                       Chip(
                         avatar: Icon(
@@ -374,6 +384,10 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                       ),
                   ],
                 ),
+                if (tutors.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _TutorsRow(tutors: tutors),
+                ],
                 if (tuition != null &&
                     tuition['required'] == true &&
                     tuition['settled'] != true) ...[
@@ -710,4 +724,59 @@ class _Notice extends StatelessWidget {
       ],
     ),
   );
+}
+
+
+/// "Your tutor: …" with each tutor's photo, or their initial.
+class _TutorsRow extends StatelessWidget {
+  const _TutorsRow({required this.tutors});
+
+  final List<({String name, String? photoUrl})> tutors;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final names = tutors.map((t) => t.name).toList();
+    final joined = names.length == 1
+        ? names.first
+        : '${names.sublist(0, names.length - 1).join(', ')} and ${names.last}';
+
+    return Row(
+      children: [
+        for (final tutor in tutors.take(3))
+          Padding(
+            padding: const EdgeInsets.only(right: 6),
+            child: CircleAvatar(
+              radius: 16,
+              backgroundColor: AppColors.primaryLight,
+              foregroundImage: tutor.photoUrl == null
+                  ? null
+                  : NetworkImage(tutor.photoUrl!),
+              child: Text(
+                tutor.name.characters.first.toUpperCase(),
+                style: TextStyle(
+                  color: AppColors.primary,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        const SizedBox(width: 4),
+        Expanded(
+          child: Text.rich(
+            TextSpan(
+              text: tutors.length == 1 ? 'Your tutor: ' : 'Your tutors: ',
+              children: [
+                TextSpan(
+                  text: joined,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ],
+            ),
+            style: theme.textTheme.bodyMedium,
+          ),
+        ),
+      ],
+    );
+  }
 }
