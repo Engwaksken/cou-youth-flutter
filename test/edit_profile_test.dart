@@ -17,7 +17,7 @@ http.Response _json(Object body, [int status = 200]) => http.Response(
 void main() {
   late Map<String, dynamic>? saved;
 
-  Map<String, dynamic> me({bool youth = true}) => {
+  Map<String, dynamic> me({bool youth = true, String? typedChurch}) => {
     'user': {
       'id': 1,
       'name': 'Grace Akello',
@@ -28,8 +28,9 @@ void main() {
         ? {
             'date_of_birth': '2005-04-12',
             'diocese_id': 7,
-            'organisation_unit_id': 70,
-            'church_name': "St Paul's",
+            'organisation_unit_id': typedChurch == null ? 70 : null,
+            'other_church_name': typedChurch,
+            'church_name': typedChurch ?? "St Paul's",
             'school_institution': 'Makerere University',
             'interests': ['Music'],
             'talents': <String>[],
@@ -43,6 +44,7 @@ void main() {
 
   ProfileService service({
     bool youth = true,
+    String? typedChurch,
     http.Response Function(Map<String, dynamic>)? onSave,
   }) {
     final client = MockClient((request) async {
@@ -52,7 +54,9 @@ void main() {
         return onSave?.call(saved!) ??
             _json({'message': 'Profile updated successfully.'});
       }
-      if (path.endsWith('/me')) return _json(me(youth: youth));
+      if (path.endsWith('/me')) {
+        return _json(me(youth: youth, typedChurch: typedChurch));
+      }
       if (path.endsWith('/profile-options')) {
         return _json({
           'dioceses': [
@@ -97,6 +101,8 @@ void main() {
       300,
       scrollable: find.byType(Scrollable).first,
     );
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
   }
@@ -109,7 +115,10 @@ void main() {
     await open(tester, service());
 
     expect(find.text('Grace Akello'), findsOneWidget);
-    expect(find.text('12 April 2005'), findsOneWidget);
+    // Date of birth shows as Day / Month / Year dropdowns.
+    expect(find.text('12'), findsOneWidget);
+    expect(find.text('Apr'), findsOneWidget);
+    expect(find.text('2005'), findsOneWidget);
     expect(find.text('Kampala Diocese'), findsOneWidget);
     expect(find.text("St Paul's · Mengo Parish"), findsOneWidget);
     expect(find.text('Makerere University'), findsOneWidget);
@@ -166,6 +175,49 @@ void main() {
       isFalse,
       reason: 'a verified number is not sent',
     );
+  });
+
+  testWidgets('a member can type a church that is not listed', (
+    tester,
+  ) async {
+    await open(tester, service());
+
+    await tester.tap(find.text("St Paul's · Mengo Parish"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Other (type my church)'));
+    await tester.pumpAndSettle();
+
+    final churchName = find.widgetWithText(TextFormField, "Your church's name");
+    expect(churchName, findsOneWidget);
+
+    // Saving with no name asks for one.
+    await tapSave(tester);
+    expect(saved, isNull);
+    expect(find.text('Type the name of your church.'), findsOneWidget);
+
+    await tester.scrollUntilVisible(
+      churchName,
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.enterText(churchName, ' St Mark Church, Kireka ');
+    await tester.pumpAndSettle();
+    await tapSave(tester);
+
+    expect(saved, isNotNull);
+    expect(saved!['organisation_unit_id'], isNull);
+    expect(saved!['other_church_name'], 'St Mark Church, Kireka');
+  });
+
+  testWidgets('a typed church loads back into the form', (tester) async {
+    await open(tester, service(typedChurch: 'St Mark Church, Kireka'));
+
+    expect(find.text('Other (not in the list)'), findsOneWidget);
+    expect(find.text('St Mark Church, Kireka'), findsOneWidget);
+
+    await tapSave(tester);
+    expect(saved!['organisation_unit_id'], isNull);
+    expect(saved!['other_church_name'], 'St Mark Church, Kireka');
   });
 
   testWidgets('shows the server message under the field it is about', (

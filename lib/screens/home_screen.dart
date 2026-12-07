@@ -12,6 +12,7 @@ import '../widgets/youth_screen_scaffold.dart';
 import 'accessibility_screen.dart';
 import 'notifications_screen.dart';
 import 'safety_center_screen.dart';
+import '../widgets/verify_account_banner.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, this.onOpenDrawer});
@@ -117,6 +118,7 @@ class _HomeScreenState extends State<HomeScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 28),
           children: [
+            const VerifyAccountBanner(),
             _WelcomePanel(firstName: _firstName, verse: _verse),
             const SizedBox(height: 20),
             const YouthSectionTitle('Quick access'),

@@ -28,6 +28,8 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
   bool _obscureConfirmation = true;
   String? _message;
   String? _error;
+  // Problems with one field, shown under that field.
+  Map<String, String> _fieldErrors = const {};
 
   @override
   void dispose() {
@@ -52,7 +54,11 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
 
   Future<void> _requestCode() async {
     if (!_validEmail(_email.text)) {
-      setState(() => _error = 'Enter a valid email address.');
+      setState(() {
+        _fieldErrors = {'email': 'Enter a valid email address.'};
+        _error = null;
+        _message = null;
+      });
       return;
     }
 
@@ -60,6 +66,7 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
       _busy = true;
       _error = null;
       _message = null;
+      _fieldErrors = const {};
     });
 
     try {
@@ -93,29 +100,33 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
 
   Future<void> _verify() async {
     final code = _code.text.trim();
-    if (!RegExp(r'^\d{6}$').hasMatch(code)) {
-      setState(() => _error = 'Enter the six-digit verification code.');
+    final problems = <String, String>{
+      if (!RegExp(r'^\d{6}$').hasMatch(code))
+        'code': 'Enter the six-digit verification code.',
+      if (!_otpMode && !_strongPassword(_password.text))
+        'password':
+            'Use at least 8 characters with uppercase, lowercase and a number.',
+      if (!_otpMode &&
+          _passwordConfirmation.text.isNotEmpty &&
+          _password.text != _passwordConfirmation.text)
+        'password_confirmation': 'The passwords do not match.',
+      if (!_otpMode && _passwordConfirmation.text.isEmpty)
+        'password_confirmation': 'Type the new password again.',
+    };
+    if (problems.isNotEmpty) {
+      setState(() {
+        _fieldErrors = problems;
+        _error = null;
+        _message = null;
+      });
       return;
-    }
-
-    if (!_otpMode) {
-      if (!_strongPassword(_password.text)) {
-        setState(
-          () => _error =
-              'Use at least 8 characters with uppercase, lowercase and a number.',
-        );
-        return;
-      }
-      if (_password.text != _passwordConfirmation.text) {
-        setState(() => _error = 'The password confirmation does not match.');
-        return;
-      }
     }
 
     setState(() {
       _busy = true;
       _error = null;
       _message = null;
+      _fieldErrors = const {};
     });
 
     try {
@@ -146,6 +157,11 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
     }
   }
 
+  void _clearFieldError(String field) {
+    if (!_fieldErrors.containsKey(field)) return;
+    setState(() => _fieldErrors = {..._fieldErrors}..remove(field));
+  }
+
   void _switchMode(bool otpMode) {
     setState(() {
       _otpMode = otpMode;
@@ -155,6 +171,7 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
       _passwordConfirmation.clear();
       _error = null;
       _message = null;
+      _fieldErrors = const {};
     });
   }
 
@@ -279,9 +296,11 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
                                   enabled: !_codeSent,
                                   keyboardType: TextInputType.emailAddress,
                                   autofillHints: const [AutofillHints.email],
-                                  decoration: const InputDecoration(
+                                  onChanged: (_) => _clearFieldError('email'),
+                                  decoration: InputDecoration(
                                     labelText: 'Email address',
-                                    prefixIcon: Icon(Icons.email_outlined),
+                                    prefixIcon: const Icon(Icons.email_outlined),
+                                    errorText: _fieldErrors['email'],
                                   ),
                                 ),
                                 if (_codeSent) ...[
@@ -291,10 +310,12 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
                                     keyboardType: TextInputType.number,
                                     maxLength: 6,
                                     autofillHints: const [AutofillHints.oneTimeCode],
-                                    decoration: const InputDecoration(
+                                    onChanged: (_) => _clearFieldError('code'),
+                                    decoration: InputDecoration(
                                       labelText: 'Six-digit verification code',
-                                      prefixIcon: Icon(Icons.pin_outlined),
+                                      prefixIcon: const Icon(Icons.pin_outlined),
                                       counterText: '',
+                                      errorText: _fieldErrors['code'],
                                     ),
                                   ),
                                   if (!_otpMode) ...[
@@ -303,8 +324,12 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
                                       controller: _password,
                                       obscureText: _obscurePassword,
                                       autofillHints: const [AutofillHints.newPassword],
+                                      onChanged: (_) =>
+                                          _clearFieldError('password'),
                                       decoration: InputDecoration(
                                         labelText: 'New password',
+                                        errorText: _fieldErrors['password'],
+                                        errorMaxLines: 2,
                                         helperText:
                                             '8+ characters, uppercase, lowercase and a number',
                                         prefixIcon: const Icon(Icons.lock_outline),
@@ -329,8 +354,13 @@ class _AuthRecoveryScreenState extends State<AuthRecoveryScreen> {
                                       controller: _passwordConfirmation,
                                       obscureText: _obscureConfirmation,
                                       autofillHints: const [AutofillHints.newPassword],
+                                      onChanged: (_) => _clearFieldError(
+                                        'password_confirmation',
+                                      ),
                                       decoration: InputDecoration(
                                         labelText: 'Confirm new password',
+                                        errorText: _fieldErrors[
+                                            'password_confirmation'],
                                         prefixIcon: const Icon(Icons.lock_outline),
                                         suffixIcon: IconButton(
                                           tooltip: _obscureConfirmation

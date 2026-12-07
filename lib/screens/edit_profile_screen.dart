@@ -9,6 +9,7 @@ import '../core/theme/app_colors.dart';
 import '../services/branding_service.dart';
 import '../services/profile_service.dart';
 import '../widgets/youth_screen_scaffold.dart';
+import '../widgets/date_of_birth_dropdowns.dart';
 
 /// Every field of the youth profile, matching the website's profile page.
 class EditProfileScreen extends StatefulWidget {
@@ -28,6 +29,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   final _email = TextEditingController();
   final _phone = TextEditingController();
   final _school = TextEditingController();
+  // A church the member types when theirs is not in the list.
+  final _otherChurch = TextEditingController();
   final _picker = ImagePicker();
 
   bool _loading = true;
@@ -47,6 +50,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   bool _churchesLoading = false;
   int? _churchId;
   String? _churchName;
+  bool _typingChurch = false;
 
   List<String> _interests = [];
   List<String> _talents = [];
@@ -70,6 +74,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _email.dispose();
     _phone.dispose();
     _school.dispose();
+    _otherChurch.dispose();
     super.dispose();
   }
 
@@ -108,6 +113,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
       final dioceseId = _int(profile['diocese_id']);
       final churchId = _int(profile['organisation_unit_id']);
+      final typedChurch = '${profile['other_church_name'] ?? ''}'.trim();
       final photo =
           '${profile['profile_photo'] ?? user['profile_photo'] ?? ''}';
 
@@ -121,7 +127,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         _dioceses = results[1] as List<Diocese>;
         _dioceseId = dioceseId;
         _churchId = churchId;
-        _churchName = profile['church_name'] == null
+        _typingChurch = churchId == null && typedChurch.isNotEmpty;
+        _otherChurch.text = typedChurch;
+        _churchName = _typingChurch || profile['church_name'] == null
             ? null
             : '${profile['church_name']}';
         _interests = _tags(profile['interests']);
@@ -185,24 +193,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     });
   }
 
-  Future<void> _pickBirthday() async {
-    final now = DateTime.now();
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: _birthday ?? DateTime(now.year - 18, now.month, now.day),
-      firstDate: DateTime(now.year - 36),
-      lastDate: DateTime(now.year - 13, now.month, now.day),
-      helpText: 'Your date of birth',
-      initialEntryMode: DatePickerEntryMode.calendarOnly,
-    );
-    if (picked != null) {
-      setState(() {
-        _birthday = picked;
-        _fieldErrors = {..._fieldErrors}..remove('date_of_birth');
-      });
-    }
-  }
-
   Future<void> _pickDiocese() async {
     final picked = await _choose<Diocese>(
       title: 'Your diocese',
@@ -215,6 +205,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       _dioceseId = picked.id;
       _churchId = null;
       _churchName = null;
+      _typingChurch = false;
+      _otherChurch.clear();
       _churches = const [];
       _fieldErrors = {..._fieldErrors}..remove('diocese_id');
     });
@@ -222,21 +214,32 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   }
 
   Future<void> _pickChurch() async {
-    const notListed = LocalChurch(id: 0, name: 'My church is not listed');
+    const notListed = LocalChurch(id: 0, name: 'Other (type my church)');
     final picked = await _choose<LocalChurch>(
       title: 'Your local church',
       items: [..._churches, notListed],
       label: (church) => church.label,
-      selected: (church) => church.id == (_churchId ?? 0) && church.id != 0,
+      selected: (church) => church.id == 0
+          ? _typingChurch
+          : church.id == _churchId && !_typingChurch,
       searchable: _churches.length > 8,
     );
     if (picked == null) return;
     setState(() {
+      _typingChurch = picked.id == 0;
       _churchId = picked.id == 0 ? null : picked.id;
       _churchName = picked.id == 0 ? null : picked.label;
-      _fieldErrors = {..._fieldErrors}..remove('organisation_unit_id');
+      if (!_typingChurch) _otherChurch.clear();
+      _fieldErrors = {..._fieldErrors}
+        ..remove('organisation_unit_id')
+        ..remove('other_church_name');
     });
   }
+
+  /// Whether the member types their church: they chose "Other", or the diocese has no churches listed.
+  bool get _showChurchName =>
+      _typingChurch ||
+      (_dioceseId != null && !_churchesLoading && _churches.isEmpty);
 
   Future<T?> _choose<T>({
     required String title,
@@ -262,24 +265,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   String _date(DateTime date) =>
       '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
 
-  String _readableDate(DateTime date) {
-    const months = [
-      'January',
-      'February',
-      'March',
-      'April',
-      'May',
-      'June',
-      'July',
-      'August',
-      'September',
-      'October',
-      'November',
-      'December',
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
-  }
-
   Future<void> _save() async {
     if (_saving) return;
     setState(() {
@@ -290,6 +275,15 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     if (_hasYouthProfile && _birthday == null) {
       setState(
         () => _fieldErrors = {'date_of_birth': 'Choose your date of birth.'},
+      );
+      return;
+    }
+    final typedChurch = _otherChurch.text.trim();
+    if (_hasYouthProfile && _typingChurch && typedChurch.isEmpty) {
+      setState(
+        () => _fieldErrors = {
+          'other_church_name': 'Type the name of your church.',
+        },
       );
       return;
     }
@@ -307,7 +301,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           'school_institution': school.isEmpty ? null : school,
           'profile_public': _profilePublic,
           'diocese_id': _dioceseId,
-          'organisation_unit_id': _churchId,
+          'organisation_unit_id': _showChurchName ? null : _churchId,
+          'other_church_name':
+              _showChurchName && typedChurch.isNotEmpty ? typedChurch : null,
           'interests': _interests,
           'talents': _talents,
           'skills': _skills,
@@ -433,16 +429,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ),
                       ),
                       if (_hasYouthProfile)
-                        _PickerField(
-                          icon: Icons.cake_outlined,
-                          label: 'Date of birth',
-                          value: _birthday == null
-                              ? null
-                              : _readableDate(_birthday!),
-                          placeholder: 'Choose your date of birth',
-                          helper: 'The platform is for ages 13 to 35.',
-                          error: _fieldErrors['date_of_birth'],
-                          onTap: _saving ? null : _pickBirthday,
+                        DateOfBirthDropdowns(
+                          initialValue: _birthday,
+                          enabled: !_saving,
+                          helperText: 'The platform is for ages 13 to 35.',
+                          errorText: _fieldErrors['date_of_birth'],
+                          onChanged: (value) => setState(() {
+                            _birthday = value;
+                            _fieldErrors = {..._fieldErrors}
+                              ..remove('date_of_birth');
+                          }),
                         ),
                     ],
                   ),
@@ -469,7 +465,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         _PickerField(
                           icon: Icons.church_outlined,
                           label: 'Local church',
-                          value: _churchName,
+                          value: _typingChurch
+                              ? 'Other (not in the list)'
+                              : _churchName,
                           placeholder: _dioceseId == null
                               ? 'Choose your diocese first'
                               : _churchesLoading
@@ -481,8 +479,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               _dioceseId != null &&
                                   !_churchesLoading &&
                                   _churches.isEmpty
-                              ? 'Your diocese office can add churches. You can leave this blank for now.'
-                              : null,
+                              ? 'No churches are listed here yet. Type yours below.'
+                              : _typingChurch
+                              ? null
+                              : 'Not in the list? Choose "Other" and type it in.',
                           error: _fieldErrors['organisation_unit_id'],
                           onTap:
                               _saving ||
@@ -492,6 +492,28 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                               ? null
                               : _pickChurch,
                         ),
+                        if (_showChurchName)
+                          TextFormField(
+                            controller: _otherChurch,
+                            enabled: !_saving,
+                            maxLength: 190,
+                            textCapitalization: TextCapitalization.words,
+                            onChanged: (_) {
+                              if (_fieldErrors.containsKey('other_church_name')) {
+                                setState(
+                                  () => _fieldErrors = {..._fieldErrors}
+                                    ..remove('other_church_name'),
+                                );
+                              }
+                            },
+                            decoration: InputDecoration(
+                              labelText: "Your church's name",
+                              hintText: "e.g. St Paul's Church, Ntinda",
+                              prefixIcon: const Icon(Icons.edit_location_alt_outlined),
+                              counterText: '',
+                              errorText: _fieldErrors['other_church_name'],
+                            ),
+                          ),
                         TextFormField(
                           controller: _school,
                           textCapitalization: TextCapitalization.words,

@@ -6,6 +6,9 @@ import '../core/theme/app_colors.dart';
 import '../core/utils/external_links.dart';
 import '../services/auth_service.dart';
 import '../widgets/brand_header.dart';
+import '../widgets/date_of_birth_dropdowns.dart';
+import '../services/account_service.dart';
+import 'verify_account_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({
@@ -79,23 +82,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         RegExp(r'[0-9]').hasMatch(value);
   }
 
-  Future<void> _pickDate() async {
-    final now = DateTime.now();
-    final value = await showDatePicker(
-      context: context,
-      firstDate: DateTime(now.year - 36),
-      lastDate: DateTime(now.year - 13, now.month, now.day),
-      initialDate: DateTime(now.year - 18, now.month, now.day),
-    );
-
-    if (value != null && mounted) {
-      setState(() {
-        _dateOfBirth = value;
-        _guardianConfirmed = false;
-      });
-    }
-  }
-
   String _formatDate(DateTime value) {
     final month = value.month.toString().padLeft(2, '0');
     final day = value.day.toString().padLeft(2, '0');
@@ -128,7 +114,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
 
     try {
-      await widget.authService.register(
+      final response = await widget.authService.register(
         name: _name.text,
         email: _email.text,
         password: _password.text,
@@ -142,6 +128,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         guardianConfirmed: _showGuardianFields && _guardianConfirmed,
       );
 
+      await _offerVerification(response);
       if (mounted) widget.onRegistered();
     } on ApiException catch (e) {
       if (mounted) setState(() => _error = e.message);
@@ -150,6 +137,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// The platform emails a code at sign-up: open the screen to enter it.
+  Future<void> _offerVerification(Map<String, dynamic> response) async {
+    final data = response['data'] is Map ? response['data'] as Map : const {};
+    final verification =
+        data['verification'] is Map ? data['verification'] as Map : const {};
+    if (verification['verification_required'] != true || !mounted) return;
+
+    final channel = verification['code_channel'] == 'phone' ? 'phone' : 'email';
+    AccountService.verification.value = VerificationStatus(
+      verified: false,
+      defaultChannel: channel,
+      email: _email.text.trim(),
+    );
+    await Navigator.of(context).push<bool>(
+      MaterialPageRoute(
+        builder: (_) => VerifyAccountScreen(
+          initialChannel: channel,
+          codeAlreadySent: verification['email_code_sent'] == true ||
+              verification['phone_code_sent'] == true,
+        ),
+      ),
+    );
   }
 
   @override
@@ -329,15 +340,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                             : 'Use at least 8 characters with uppercase, lowercase and a number.',
                                   ),
                                   const SizedBox(height: 12),
-                                  OutlinedButton.icon(
-                                    onPressed: _busy ? null : _pickDate,
-                                    icon: const Icon(Icons.cake_outlined),
-                                    label: Text(
-                                      _dateOfBirth == null
-                                          ? strings.text('select_date_birth')
-                                          : '${strings.text('date_of_birth')}: ${_formatDate(_dateOfBirth!)}',
-                                      textAlign: TextAlign.center,
-                                    ),
+                                  DateOfBirthDropdowns(
+                                    label: strings.text('date_of_birth'),
+                                    enabled: !_busy,
+                                    onChanged: (value) => setState(() {
+                                      _dateOfBirth = value;
+                                      _guardianConfirmed = false;
+                                    }),
                                   ),
                                   if (_age != null) ...[
                                     const SizedBox(height: 8),

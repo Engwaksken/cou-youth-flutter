@@ -19,6 +19,7 @@ import 'my_progress_screen.dart';
 import 'edit_profile_screen.dart';
 import 'guardian_consent_screen.dart';
 import 'notification_preferences_screen.dart';
+import '../widgets/verify_account_banner.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({
@@ -183,6 +184,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             _buildProfileCard(context),
             const SizedBox(height: 20),
+            const VerifyAccountBanner(),
             const YouthSectionTitle('Account'),
             YouthListGroup(
               children: [
