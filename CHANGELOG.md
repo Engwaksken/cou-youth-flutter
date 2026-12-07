@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.4.0 (build 17), 7 December 2026
+
+Needs the platform update from 7 December 2026 (typed church names). Deploy the website first.
+
+### New
+- **Verify your account in the app.** After signing up, enter the 6-digit code sent to your email, or verify by SMS instead. Members who skip it, or signed up before, see a "Verify your account" banner on Home and Profile until they do. Verifying unlocks events, groups, giving and prayer requests.
+- **Type your church** in Edit profile when it is not in the list for your diocese.
+
+### Changed
+- Date of birth is chosen with Day, Month and Year dropdowns on sign-up and Edit profile.
+- Reset password shows problems under the field they are about.
+
 ## 1.2.0 (build 3), 3 December 2026
 
 Needs the platform update from 3 December 2026 (profile options and church import). Deploy the website first: older servers ignore the new profile fields.
