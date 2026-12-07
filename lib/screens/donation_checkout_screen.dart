@@ -23,7 +23,26 @@ class DonationCheckoutScreen extends StatefulWidget {
 
   /// A membership contribution to pay (from /membership-contributions)
   /// instead of a gift: no campaign, no anonymity, the fee's currency.
+  /// Course tuition uses the same mode, built with [tuitionFor].
   final Map<String, dynamic>? contribution;
+
+  /// The payment details for a paid course's tuition, from the course's `tuition` block.
+  /// The whole balance is paid at once.
+  static Map<String, dynamic> tuitionFor({
+    required int courseId,
+    required String courseTitle,
+    required Map<String, dynamic> tuition,
+  }) {
+    final balance = double.tryParse('${tuition['balance'] ?? ''}') ?? 0;
+    return {
+      'kind': 'tuition',
+      'id': courseId,
+      'name': courseTitle,
+      'remaining': balance,
+      'minimum': balance,
+      'currency': '${tuition['currency'] ?? 'UGX'}',
+    };
+  }
 
   /// For tests.
   final DonationCheckoutService? service;
@@ -129,6 +148,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
   Map<String, dynamic>? get _contribution => widget.contribution;
 
   bool get _isContribution => _contribution != null;
+
+  bool get _isTuition => _contribution?['kind'] == 'tuition';
 
   double? get _feeRemaining =>
       double.tryParse('${_contribution?['remaining'] ?? ''}');
@@ -249,7 +270,16 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
     });
 
     try {
-      final response = _isContribution
+      final response = _isTuition
+          ? await _service.donate(
+              courseId: _asInt(_contribution!['id']),
+              gatewayId: _gatewayId!,
+              amount: amount,
+              currency: _currency,
+              phone: _isManual ? null : _phone.text,
+              payerReference: _isManual ? _reference.text : null,
+            )
+          : _isContribution
           ? await _service.donate(
               membershipFeeId: _asInt(_contribution!['id']),
               gatewayId: _gatewayId!,
@@ -465,6 +495,9 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
       case 'successful':
       case 'paid':
       case 'completed':
+        if (_isTuition) {
+          return 'Tuition paid. Your certificate is issued when you finish the course, or now if you already have.';
+        }
         return _isContribution
             ? 'Payment received. Your contribution is recorded with your church.'
             : 'Payment received successfully. Thank you for supporting youth ministry.';
@@ -676,7 +709,9 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                 Expanded(
                   child: Text(
                     success
-                        ? (_isContribution
+                        ? (_isTuition
+                              ? 'Tuition paid'
+                              : _isContribution
                               ? 'Contribution paid'
                               : 'Donation successful')
                         : failed
@@ -732,7 +767,11 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
     final contribution = _contribution;
     final remaining = _feeRemaining;
     return YouthScreenScaffold(
-      title: _isContribution ? 'Pay contribution' : 'Donate',
+      title: _isTuition
+          ? 'Pay tuition'
+          : _isContribution
+          ? 'Pay contribution'
+          : 'Donate',
       subtitle: _isContribution
           ? '${contribution!['name'] ?? 'Membership contribution'}'
           : 'Support youth ministry securely.',
@@ -776,11 +815,15 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                         color: AppColors.primary,
                       ),
                       title: Text(
-                        '${contribution['name'] ?? 'Contribution'}, ${contribution['year'] ?? ''}',
+                        _isTuition
+                            ? 'Tuition: ${contribution['name'] ?? 'Course'}'
+                            : '${contribution['name'] ?? 'Contribution'}, ${contribution['year'] ?? ''}',
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                       subtitle: Text(
-                        '$_feeCurrency ${_money(remaining)} left to pay',
+                        _isTuition
+                            ? '$_feeCurrency ${_money(remaining)} to pay. Your certificate is issued once it is paid.'
+                            : '$_feeCurrency ${_money(remaining)} left to pay',
                       ),
                     ),
                   ),
@@ -844,6 +887,8 @@ class _DonationCheckoutScreenState extends State<DonationCheckoutScreen> {
                       const SizedBox(height: 10),
                       TextFormField(
                         controller: _amount,
+                        // Tuition is a fixed amount.
+                        readOnly: _isTuition,
                         keyboardType: const TextInputType.numberWithOptions(
                           decimal: true,
                         ),

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.4.1 (build 18), 7 December 2026
+
+Needs the platform update from 7 December 2026 (course tuition). Deploy the website and run its migrations first.
+
+### New
+- **Paid courses.** Courses show "Free" or their tuition. On a paid course you can study every lesson; the certificate is issued once you finish and pay the tuition. Pay from the course screen with Mobile Money, merchant code or bank transfer.
+
 ## 1.4.0 (build 17), 7 December 2026
 
 Needs the platform update from 7 December 2026 (typed church names). Deploy the website first.

@@ -56,6 +56,7 @@ class DonationCheckoutService {
   Future<Map<String, dynamic>> donate({
     int? campaignId,
     int? membershipFeeId,
+    int? courseId,
     required int gatewayId,
     required double amount,
     String currency = 'UGX',
@@ -68,6 +69,8 @@ class DonationCheckoutService {
     return api.post('/donations', {
       'campaign_id': ?campaignId,
       'membership_fee_id': ?membershipFeeId,
+      // Tuition for a paid course.
+      'course_id': ?courseId,
       'payment_gateway_id': gatewayId,
       'amount': amount,
       'currency': currency,

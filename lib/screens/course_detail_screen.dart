@@ -8,6 +8,7 @@ import '../services/quiz_service.dart';
 import '../widgets/youth_media.dart';
 import '../widgets/youth_screen_scaffold.dart';
 import '../widgets/youth_states.dart';
+import 'donation_checkout_screen.dart';
 import 'lesson_screen.dart';
 import 'quiz_screen.dart';
 
@@ -173,6 +174,78 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     );
   }
 
+  /// Paid course, tuition not yet paid: what that means for the certificate, and a Pay button.
+  Widget _tuitionPanel(
+    Map<String, dynamic> course,
+    String title,
+    Map<String, dynamic> tuition,
+    Map<String, dynamic>? summary,
+  ) {
+    final balance = double.tryParse('${tuition['balance'] ?? ''}') ?? 0;
+    final currency = '${tuition['currency'] ?? 'UGX'}';
+    final amount = '$currency ${_money(balance)}';
+    final finished = summary?['certificate_awaiting_payment'] == true;
+    final pending = tuition['pending'] == true;
+
+    final text = pending
+        ? 'Your tuition payment is being confirmed. '
+              '${finished ? 'Your certificate is issued as soon as it is confirmed.' : 'Keep learning: your certificate is issued when you finish.'}'
+        : finished
+        ? 'Course complete! Pay the tuition of $amount to receive your certificate.'
+        : 'This is a paid course ($amount). You can study every lesson now; '
+              'your certificate is issued once you finish and pay the tuition.';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _Notice(
+          icon: pending
+              ? Icons.hourglass_top_rounded
+              : (finished ? Icons.workspace_premium_outlined : Icons.school_outlined),
+          text: text,
+        ),
+        if (!pending && _signedIn) ...[
+          const SizedBox(height: 8),
+          FilledButton.tonalIcon(
+            onPressed: () => _payTuition(course, title, tuition),
+            icon: const Icon(Icons.lock_outline),
+            label: Text('Pay tuition · $amount'),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Future<void> _payTuition(
+    Map<String, dynamic> course,
+    String title,
+    Map<String, dynamic> tuition,
+  ) async {
+    await Navigator.of(context).push<void>(
+      MaterialPageRoute(
+        builder: (_) => DonationCheckoutScreen(
+          contribution: DonationCheckoutScreen.tuitionFor(
+            courseId: widget.courseId,
+            courseTitle: title,
+            tuition: tuition,
+          ),
+        ),
+      ),
+    );
+    // Pick up the payment and, once confirmed, the certificate.
+    if (mounted) await _refresh();
+  }
+
+  static String _money(num value) {
+    final digits = value.round().toString();
+    final out = StringBuffer();
+    for (var i = 0; i < digits.length; i++) {
+      if (i > 0 && (digits.length - i) % 3 == 0) out.write(',');
+      out.write(digits[i]);
+    }
+    return out.toString();
+  }
+
   Widget _content(BuildContext context, Map<String, dynamic> course) {
     final title = '${course['title'] ?? 'Discipleship course'}';
     final description = CourseJson.plain(course['description']);
@@ -192,6 +265,11 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
     final nextIndex = lessons.indexWhere((l) => l['is_completed'] != true);
     final hasExam = summary?['has_exam'] == true || exams.isNotEmpty;
     final cover = MediaUrl.courseImage(course);
+    final tuition = course['tuition'] is Map
+        ? Map<String, dynamic>.from(course['tuition'] as Map)
+        : null;
+    final tuitionLabel =
+        '${tuition?['label'] ?? course['tuition_label'] ?? ''}'.trim();
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 18, 16, 28),
@@ -280,8 +358,28 @@ class _CourseDetailScreenState extends State<CourseDetailScreen> {
                         avatar: const Icon(Icons.event_outlined, size: 16),
                         label: Text(period),
                       ),
+                    if (tuitionLabel.isNotEmpty)
+                      Chip(
+                        avatar: Icon(
+                          tuitionLabel == 'Free'
+                              ? Icons.card_giftcard_outlined
+                              : Icons.school_outlined,
+                          size: 16,
+                        ),
+                        label: Text(
+                          tuitionLabel == 'Free'
+                              ? 'Free'
+                              : 'Tuition $tuitionLabel',
+                        ),
+                      ),
                   ],
                 ),
+                if (tuition != null &&
+                    tuition['required'] == true &&
+                    tuition['settled'] != true) ...[
+                  const SizedBox(height: 12),
+                  _tuitionPanel(course, title, tuition, summary),
+                ],
                 if (availability != 'open' &&
                     course['locked_message'] != null) ...[
                   const SizedBox(height: 12),
